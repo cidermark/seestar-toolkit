@@ -1,0 +1,535 @@
+# ENH-009 — Standalone Archive Index Rebuilding
+
+## 1. Document control
+
+| Item | Value |
+|---|---|
+| Enhancement | ENH-009 |
+| Title | Standalone Archive Index Rebuilding |
+| Revision | 1 |
+| Status | SPECIFICATION — APPROVED |
+| Repository | cidermark/seestar-toolkit |
+| Baseline branch | main |
+| Last verified baseline | d13dd95 |
+| Implementation authorised | NOT GRANTED |
+
+### Related enhancements
+
+- ENH-007 — Configurable Telescope Identity in Archive Hierarchy.
+- ENH-008 — Existing-Archive Reorganisation.
+- ENH-010 — FITS Metadata Extraction Optimisation.
+- Future enhancement — Master Archive Index Generation.
+
+The Seestar Toolkit Controlled Change Playbook governs the development workflow.
+
+## 2. Objective
+
+Provide a standalone capability to regenerate indexes within an existing Seestar Toolkit archive without reimporting, relocating or modifying archived observations.
+
+Refactor existing index generation functionality into a reusable component that can be used by the existing archive command, the standalone index rebuilding command and future archive reorganisation functionality.
+
+### Guiding principle
+
+Index files are regenerable informational documents intended for the convenience of the user.
+
+They are not authoritative archive records, are not required for image processing and are not a prerequisite for normal Seestar Toolkit archive processing.
+
+## 3. Current behaviour
+
+Index generation is currently associated with archive processing.
+
+The existing implementation:
+
+- Generates indexes following archive operations.
+- Uses archive planning and execution information.
+- Extracts metadata from archived FITS files.
+- Places indexes according to the ENH-007 target-based placement rules.
+- Provides safe index file replacement.
+- Does not provide a standalone archive index rebuilding command.
+
+## 4. Expected behaviour
+
+The user shall be able to rebuild indexes throughout an existing Seestar Toolkit archive using a dedicated CLI command.
+
+The rebuild shall:
+
+- Discover existing archived observations.
+- Identify the existing archive hierarchy.
+- Extract observation metadata.
+- Apply current configuration settings where applicable.
+- Generate indexes at the first hierarchy level.
+- Record observations that cannot be indexed.
+- Replace existing indexes and remove obsolete indexes.
+- Preserve all archived observation contents.
+
+## 5. Scope
+
+### Included
+
+- Shared index generation functionality.
+- Standalone archive discovery and recognition.
+- Archive hierarchy identification.
+- Historical archive compatibility.
+- Observation metadata extraction and resolution.
+- Revised index placement.
+- Observation-level failure reporting.
+- Index replacement and obsolete index removal.
+- CLI integration.
+- Dry-run and verbose reporting.
+- Automated tests and user documentation.
+
+### Excluded
+
+- Archive reorganisation or relocation.
+- Modification of observation boundaries or numbering.
+- FITS header or image data modification.
+- TIFF conversion.
+- Configuration modification.
+- General FITS metadata extraction optimisation.
+- Master archive index generation.
+- Unrelated code refactoring.
+- Support for arbitrary third-party archive structures.
+
+## 6. Approved design decisions
+
+### D01 — Command syntax and operating modes
+
+Provide the command:
+
+`seestar-toolkit index rebuild <archive-root>`
+
+Support:
+
+- `--dry-run`
+- `--hierarchy`
+- Existing global `--verbose`
+
+The index command shall support a subcommand structure to accommodate future index-related functionality.
+
+The `--hierarchy` option provides an explicit hierarchy definition when automatic identification is ambiguous. The supplied hierarchy must be validated against the existing archive.
+
+### D02 — Supported archive structures
+
+Support existing Seestar Toolkit archive structures, including:
+
+- Historical and current archive layouts.
+- Archives created before ENH-007.
+- All supported non-empty hierarchy token combinations and orderings.
+- Observations containing lights, stacks or both.
+- Observations with or without TIFF images.
+- Archives with missing, damaged or obsolete indexes.
+
+Support established historical and current FITS light directory layouts.
+
+Existing indexes shall not generally be required for archive recognition or rebuilding.
+
+### D03 — Archive hierarchy identification
+
+Identify the existing archive hierarchy using available FITS metadata and directory structure.
+
+Use:
+
+- Target metadata.
+- Recognised telescope identity.
+- Established observing-night date policies.
+- Location directory identification by elimination.
+
+Both supported observing-night date policies shall be considered during hierarchy identification.
+
+Hierarchy identification shall not depend on the currently configured hierarchy, location definitions or observing-night date policy.
+
+Where automatic identification is ambiguous, permit an explicitly supplied hierarchy to be validated.
+
+If the hierarchy cannot be established or validated, terminate without modifying indexes.
+
+Do not invent telescope identities or infer them from focal length.
+
+### D04 — Observation discovery and recognition
+
+Discover observations using established observation directory naming and structural recognition rules.
+
+Preserve:
+
+- Existing observation boundaries.
+- Observation numbering.
+- Gaps in observation numbering.
+- Additional user-created files and directories.
+
+TIFF images are not required for observation recognition.
+
+Ignore unrelated directories and do not follow symbolic links.
+
+Report identifiable incomplete or damaged observations in accordance with D06.
+
+Do not reconstruct or regroup archived observations.
+
+### D05 — Metadata sources and precedence
+
+#### D05a — FITS metadata selection
+
+Preserve established index metadata extraction behaviour, including:
+
+- Inspection of archived light FITS files.
+- Selection of the first stack using established case-insensitive filename ordering.
+- Light metadata precedence over stack metadata.
+- First usable metadata value selection.
+- First and last light timestamps.
+- Light and stack counts.
+- Existing metadata interpretation and formatting.
+
+Additional stack metadata may be inspected where necessary for hierarchy identification or integrity validation.
+
+Reuse extracted metadata where practical.
+
+#### D05b — Metadata extraction optimisation
+
+Deferred to ENH-010.
+
+General FITS access and image loading optimisation is outside ENH-009.
+
+#### D05c — Current configuration
+
+Rebuilt indexes shall reflect current configuration settings where metadata is not represented by the existing archive hierarchy.
+
+In particular:
+
+- Resolve locations using available GPS metadata and current location definitions.
+- Resolve omitted observing-night dates using the current date policy.
+- Preserve existing hierarchy directory values where the corresponding token is present.
+
+Do not reorganise archive directories to reflect changed configuration.
+
+#### D05d — Historical metadata recovery
+
+Preserve the existing narrow ENH-007 target recovery fallback.
+
+Where the target cannot be recovered from FITS metadata or the existing hierarchy, permit recovery from an existing index using an exact observation path match.
+
+Do not extend this fallback to other metadata fields.
+
+Recover permitted historical metadata before replacing or removing existing indexes.
+
+### D06 — Metadata error handling
+
+Use observation-level failure isolation.
+
+Successfully identified observations shall be indexed normally.
+
+Missing optional metadata shall use established fallback values and shall not prevent an observation from being indexed.
+
+Examples include:
+
+- Missing stack count.
+- Missing capture mode.
+- Missing individual telescope identity.
+- Unresolved location.
+- Missing optional timestamps or other optional metadata.
+
+Where an observation cannot be indexed, continue processing other observations.
+
+Record failed observations in a separate section at the end of the affected index:
+
+`## Observations not indexed`
+
+Include:
+
+- Relative observation path.
+- Concise failure reason.
+
+Omit this section when there are no observation failures.
+
+Apply this behaviour consistently to all consumers of the shared index generation component.
+
+### D07 — Index formatting and placement
+
+#### D07.1 — Formatting
+
+Preserve established index formatting wherever applicable, including:
+
+- Markdown formatting and escaping.
+- Observation grouping and numbering.
+- Metadata field names and ordering.
+- Date and time formatting.
+- Exposure formatting.
+- Existing fallback values.
+
+Use the first hierarchy directory value as the index heading, with established value formatting where applicable.
+
+Where the index covers multiple targets, retain target grouping and identification using the existing consolidated index formatting as the basis.
+
+Include the observation failure section agreed under D06.
+
+#### D07.2 — Placement
+
+Generate an `INDEX.md` file within each applicable immediate hierarchy directory beneath the archive root.
+
+This rule applies regardless of which hierarchy token appears first.
+
+For example:
+
+| First hierarchy token | Example index path |
+|---|---|
+| Target | M 42/INDEX.md |
+| Location | Warfield_Home/INDEX.md |
+| Session end date | 20260104/INDEX.md |
+| Telescope | S50_b90071df/INDEX.md |
+
+Each index shall cover the observations beneath its corresponding first-level hierarchy directory.
+
+Do not generate an archive-root `INDEX.md` under the new placement policy.
+
+This decision supersedes the ENH-007 target-based placement rules.
+
+Master index generation remains outside ENH-009.
+
+#### D07.3 — Shared functionality
+
+All consumers shall use the same index placement and formatting functionality.
+
+### D08 — Index replacement and obsolete index removal
+
+An explicit index rebuild authorises replacement of existing indexes and removal of obsolete indexes.
+
+The origin or ownership of an existing `INDEX.md` is irrelevant.
+
+During rebuilding:
+
+- Replace existing indexes at the correct hierarchy level.
+- Create missing indexes.
+- Remove obsolete `INDEX.md` files outside the correct hierarchy level.
+- Remove obsolete indexes only after corresponding replacement indexes have been successfully published.
+- Recover permitted historical metadata before replacing or removing existing indexes.
+- Reuse existing safe index replacement functionality.
+- Leave existing indexes unchanged when regenerated contents are identical.
+- Report filesystem failures and continue processing independent indexes.
+- Restrict operations to the supplied archive root.
+- Do not follow symbolic links.
+- Leave `MASTER_INDEX.md` and all other archive contents untouched.
+
+No ownership identification, generator markers, persistent backup files or additional confirmation prompts are required.
+
+Obsolete index removal applies to standalone index rebuilding and subsequent ENH-008 integration.
+
+Normal archive processing shall use the revised index placement rules but shall not perform obsolete index cleanup.
+
+### D09 — Safe replacement and recovery
+
+Merged into D08.
+
+The identifier is retained for decision traceability.
+
+### D10 — Reporting, validation and exit codes
+
+Provide concise standard reporting covering:
+
+- Archive root.
+- Identified hierarchy.
+- Observations discovered.
+- Observations indexed.
+- Observations not indexed.
+- Indexes created.
+- Indexes updated.
+- Indexes unchanged.
+- Obsolete indexes removed.
+- Filesystem failures.
+
+Report individual failures with paths and concise reasons.
+
+Use the existing global verbose option for additional index-level detail.
+
+Dry-run shall perform discovery, hierarchy identification, metadata extraction and index generation without writing or removing files.
+
+Dry-run reporting shall clearly identify proposed rather than completed actions.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Successful completion without failures |
+| 1 | Observation, index or filesystem failures, or inability to complete the rebuild |
+
+Apply the same exit code rules to dry-run for detectable failures.
+
+### D11 — Reuse and ENH-008 integration
+
+Provide a reusable Python index generation and rebuilding component within Seestar Toolkit.
+
+The component shall support:
+
+- Existing archive processing.
+- Standalone index rebuilding.
+- Subsequent ENH-008 integration.
+
+Avoid duplicate index generation implementations.
+
+Do not require internal invocation of a CLI command to access the rebuilding capability.
+
+Provide the obsolete index cleanup functionality required by ENH-008 without implementing archive reorganisation itself.
+
+## 7. Implementation stages
+
+### ENH-009a — Shared index generation
+
+- Refactor existing index generation into reusable functionality.
+- Implement revised index placement and formatting.
+- Implement observation-level failure reporting.
+- Integrate the shared functionality into the existing archive command.
+- Preserve unrelated archive behaviour.
+- Validate the existing archive integration.
+
+### ENH-009b — Standalone index rebuilding
+
+- Implement archive discovery and recognition.
+- Implement hierarchy identification and explicit hierarchy validation.
+- Resolve metadata using agreed sources and current configuration.
+- Generate indexes using the shared functionality.
+- Implement obsolete index removal.
+- Preserve all non-index archive contents.
+- Validate historical and current archive structures.
+
+### ENH-009c — CLI integration and validation
+
+- Introduce the index command and rebuild subcommand.
+- Integrate hierarchy override, dry-run and verbose options.
+- Implement standard reporting and exit codes.
+- Update relevant user documentation.
+- Perform end-to-end validation.
+- Perform full regression testing.
+
+Each stage requires separate authorisation and evidence review.
+
+## 8. Acceptance criteria
+
+### Shared index generation — ENH-009a
+
+| ID | Acceptance criterion |
+|---|---|
+| E009-01 | Existing archive processing uses shared index generation functionality. |
+| E009-02 | Indexes are placed at the first hierarchy level for every supported hierarchy. |
+| E009-03 | Target-specific indexes retain established formatting. |
+| E009-04 | Multi-target indexes retain target grouping and identification. |
+| E009-05 | Missing optional metadata uses established fallback values. |
+| E009-06 | Failed observations are reported within indexes without preventing valid observations from being indexed. |
+| E009-07 | Normal archive processing does not remove obsolete indexes. |
+| E009-08 | Unrelated archive behaviour remains unchanged. |
+
+### Standalone rebuilding — ENH-009b
+
+| ID | Acceptance criterion |
+|---|---|
+| E009-09 | Existing supported historical and current archive structures are recognised. |
+| E009-10 | All supported hierarchy combinations and orderings are covered by automated tests. |
+| E009-11 | Both observing-night date policies are considered during hierarchy identification. |
+| E009-12 | A valid explicit hierarchy resolves automatic identification ambiguity. |
+| E009-13 | An invalid or unresolved hierarchy causes termination without index modifications. |
+| E009-14 | Observation boundaries and numbering are preserved. |
+| E009-15 | Current configuration is applied where metadata is not represented by the existing hierarchy. |
+| E009-16 | Permitted historical target metadata is recovered before existing indexes are replaced or removed. |
+| E009-17 | Missing, outdated and manually created indexes at valid destinations are regenerated as appropriate. |
+| E009-18 | Obsolete indexes are removed following successful replacement. |
+| E009-19 | Failed index replacement preserves the existing index and corresponding obsolete indexes. |
+| E009-20 | Identical regenerated indexes remain unchanged. |
+| E009-21 | Independent indexes continue processing following filesystem failures. |
+| E009-22 | Symbolic links are not followed and operations remain within the archive root. |
+| E009-23 | MASTER_INDEX.md and non-index archive contents remain unchanged. |
+| E009-24 | The rebuilding capability is directly reusable by future ENH-008 functionality. |
+
+### CLI integration and validation — ENH-009c
+
+| ID | Acceptance criterion |
+|---|---|
+| E009-25 | The index rebuild command is available with the agreed syntax and options. |
+| E009-26 | Standard reporting provides accurate operation totals and failure details. |
+| E009-27 | Verbose reporting provides additional index-level information. |
+| E009-28 | Dry-run performs the required processing without modifying files. |
+| E009-29 | Successful operations return exit code 0. |
+| E009-30 | Observation, index and filesystem failures return exit code 1. |
+| E009-31 | Repeated rebuilding of an unchanged archive produces identical index contents. |
+| E009-32 | Relevant user documentation is updated. |
+| E009-33 | Full regression tests and established code quality checks pass. |
+
+## 9. Historical firmware validation
+
+Include synthetic FITS test observations representing historical and modern Seestar firmware metadata.
+
+The historical example shall include:
+
+- Model-only telescope description: Seestar S50.
+- Stack filename without an embedded frame count.
+- Missing capture mode.
+- Available GPS metadata.
+
+The modern example shall include:
+
+- Recognised individual telescope identity.
+- Stack filename containing an embedded frame count.
+- Available capture mode.
+- Available GPS metadata.
+
+Verify that:
+
+- Both observations are successfully indexed.
+- The original model-only telescope description is preserved.
+- No individual telescope identity is invented.
+- Missing stack count and capture mode are represented as unknown.
+- Available modern metadata is correctly reported.
+- Historical and modern observations can coexist within an index.
+- Current location configuration is applied where appropriate.
+
+Original user FITS files and identifying GPS coordinates are not required in the automated test fixtures.
+
+## 10. Validation requirements
+
+Validation shall include:
+
+- Focused automated tests for each implementation stage.
+- Historical archive compatibility tests.
+- Supported hierarchy combination tests.
+- Metadata resolution and failure handling tests.
+- Index placement and formatting tests.
+- Safe replacement and obsolete index removal tests.
+- CLI and dry-run tests.
+- Archive regression tests.
+- Full test suite and established code quality checks.
+
+Validation evidence shall be reviewed against the acceptance criteria before formal stage completion.
+
+## 11. Repository and change control
+
+The last verified repository baseline is main at d13dd95.
+
+Verify the actual repository state before repository work begins.
+
+Preserve pre-existing changes.
+
+Create a dedicated ENH-009 feature branch before implementation, in accordance with the Controlled Change Playbook.
+
+Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
+
+No Git operation or implementation is authorised by this specification.
+
+## 12. Formal closure criteria
+
+ENH-009 may be formally completed only when:
+
+- The specification has been approved.
+- All implementation stages have been completed and reviewed.
+- All applicable acceptance criteria have been satisfied.
+- Required validation has passed.
+- User documentation has been updated.
+- Formal closure evidence has been recorded.
+- Changes have been integrated into main.
+- Remote GitHub Actions verification has succeeded.
+
+## 13. Approval record
+
+| Item | Status |
+|---|---|
+| Design decisions D01–D11 | AGREED |
+| Formal specification | APPROVED |
+| Implementation stage plan | APPROVED |
+| Feature branch checkpoint | PENDING |
+| Implementation authorisation | NOT GRANTED |
+| Formal closure | PENDING |
+
+End of specification.
