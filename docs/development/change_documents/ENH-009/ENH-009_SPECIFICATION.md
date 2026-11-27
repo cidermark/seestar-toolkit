@@ -6,12 +6,12 @@
 |---|---|
 | Enhancement | ENH-009 |
 | Title | Standalone Archive Index Rebuilding |
-| Revision | 1 |
+| Revision | 2 |
 | Status | SPECIFICATION — APPROVED |
 | Repository | cidermark/seestar-toolkit |
 | Baseline branch | main |
 | Last verified baseline | d13dd95 |
-| Implementation authorised | NOT GRANTED |
+| Implementation authorised | ENH-009a only; ENH-009b and ENH-009c pending |
 
 ### Related enhancements
 
@@ -203,11 +203,15 @@ Do not reorganise archive directories to reflect changed configuration.
 
 Preserve the existing narrow ENH-007 target recovery fallback.
 
-Where the target cannot be recovered from FITS metadata or the existing hierarchy, permit recovery from an existing index using an exact observation path match.
+Historical target recovery is a best-effort fallback. A usable FITS OBJECT value, including the literal value `Unknown`, is acceptable target metadata.
+
+Where neither FITS metadata nor the existing hierarchy supplies a target, retain the established recovery fallback from an existing index using an exact observation path match.
 
 Do not extend this fallback to other metadata fields.
 
-Recover permitted historical metadata before replacing or removing existing indexes.
+Recover permitted historical metadata before replacing or removing existing indexes, subject to the following approved limitation. Where an observation cannot be indexed, apply D06. An index replacement following an observation failure may result in the loss of historical target information that existed only in a previous index. Recovery on a subsequent attempt is not guaranteed in these exceptional circumstances. Additional mechanisms to preserve historical target information across failed indexing attempts are not required. Do not introduce recovery fields, backup indexes, sidecar files or persistent recovery records.
+
+**Rationale, approved 27 November 2026:** The user confirmed that Seestar normally supplies an OBJECT header value, including `Unknown` where applicable. The independently reproduced scenario requires missing usable target metadata combined with a subsequent FITS read failure and retry. The user considers this sufficiently exceptional that additional implementation complexity is not justified. Indexes remain regenerable informational documents rather than authoritative archive records.
 
 ### D06 — Metadata error handling
 
@@ -298,7 +302,7 @@ During rebuilding:
 - Create missing indexes.
 - Remove obsolete `INDEX.md` files outside the correct hierarchy level.
 - Remove obsolete indexes only after corresponding replacement indexes have been successfully published.
-- Recover permitted historical metadata before replacing or removing existing indexes.
+- Recover permitted historical metadata before replacing or removing existing indexes, subject to D05d's approved best-effort limitation.
 - Reuse existing safe index replacement functionality.
 - Leave existing indexes unchanged when regenerated contents are identical.
 - Report filesystem failures and continue processing independent indexes.
@@ -424,7 +428,7 @@ Each stage requires separate authorisation and evidence review.
 | E009-13 | An invalid or unresolved hierarchy causes termination without index modifications. |
 | E009-14 | Observation boundaries and numbering are preserved. |
 | E009-15 | Current configuration is applied where metadata is not represented by the existing hierarchy. |
-| E009-16 | Permitted historical target metadata is recovered before existing indexes are replaced or removed. |
+| E009-16 | Permitted historical target metadata is recovered before existing indexes are replaced or removed, subject to D05d's approved best-effort limitation. |
 | E009-17 | Missing, outdated and manually created indexes at valid destinations are regenerated as appropriate. |
 | E009-18 | Obsolete indexes are removed following successful replacement. |
 | E009-19 | Failed index replacement preserves the existing index and corresponding obsolete indexes. |
@@ -494,6 +498,27 @@ Validation shall include:
 
 Validation evidence shall be reviewed against the acceptance criteria before formal stage completion.
 
+### ENH-009a implementation, independent validation and closure evidence
+
+The feature branch checkpoint was completed and ENH-009a implementation was authorised and completed. Its Git commit remains pending.
+
+Independent validation originally returned **FOLLOW-UP REQUIRED**, identifying a historical target recovery limitation after an observation read failure and retry. On 27 November 2026 the user approved the limitation recorded in D05d. Following review of the implementation and independent validation evidence, the development coordinator's revised acceptance disposition is:
+
+| Criterion | Disposition |
+|---|---|
+| E009-01 | PASS |
+| E009-02 | PASS |
+| E009-03 | PASS |
+| E009-04 | PASS |
+| E009-05 | PASS |
+| E009-06 | PASS — approved limitation |
+| E009-07 | PASS |
+| E009-08 | PASS — approved limitation |
+
+Independent validation recorded 184 focused tests passed; the full regression suite passed 943 tests with two warnings; Ruff and `git diff --check` passed. All 64 supported hierarchy combinations and orderings were independently exercised through complete archive workflows. Synthetic FITS fixtures verified historical and modern firmware compatibility. Safe index replacement and preservation of obsolete indexes were verified. No unrelated regression coverage was removed. Both warnings were confirmed as pre-existing duplicate-member release-validation fixtures. Independent validation made no repository changes.
+
+No corrective implementation was required after approval of the limitation. ENH-009a formal stage closure evidence is recorded here. ENH-009b and ENH-009c implementation authorisation and overall ENH-009 formal closure remain pending.
+
 ## 11. Repository and change control
 
 The last verified repository baseline is main at d13dd95.
@@ -506,7 +531,7 @@ Create a dedicated ENH-009 feature branch before implementation, in accordance w
 
 Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
 
-No Git operation or implementation is authorised by this specification.
+No Git operation or further implementation is authorised by this specification. ENH-009a implementation was separately authorised; ENH-009b and ENH-009c remain unauthorised.
 
 ## 12. Formal closure criteria
 
@@ -528,8 +553,14 @@ ENH-009 may be formally completed only when:
 | Design decisions D01–D11 | AGREED |
 | Formal specification | APPROVED |
 | Implementation stage plan | APPROVED |
-| Feature branch checkpoint | PENDING |
-| Implementation authorisation | NOT GRANTED |
-| Formal closure | PENDING |
+| Feature branch checkpoint | COMPLETE |
+| ENH-009a implementation | AUTHORISED and COMPLETE |
+| ENH-009a independent validation | REVIEWED |
+| Historical recovery limitation | APPROVED — 27 November 2026 |
+| ENH-009a formal stage closure | Evidence recorded |
+| ENH-009a Git commit | PENDING |
+| ENH-009b implementation authorisation | PENDING |
+| ENH-009c implementation authorisation | PENDING |
+| Overall ENH-009 formal closure | PENDING |
 
 End of specification.

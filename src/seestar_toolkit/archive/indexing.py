@@ -13,7 +13,7 @@ from seestar_toolkit.fits import FitsError, inspect_fits
 
 from .execution_models import ArchiveExecutionResult, ArchiveFileOutcome
 from .index_models import ArchiveIndexOutcome, ArchiveIndexResult
-from .planning_models import ArchivePlan, PlannedArchiveObservation
+from .planning_models import ArchivePlan, ObservationArchiveMetadata, PlannedArchiveObservation
 
 _ESTABLISHED = frozenset(
     {
@@ -47,6 +47,17 @@ class _IndexObservation:
     longitude: float | None
 
 
+@dataclass(frozen=True, slots=True)
+class IndexGenerationRequest:
+    """Known index destinations and metadata, independent of archive execution."""
+
+    archive_root: Path
+    hierarchy_template: str
+    index_paths: tuple[Path, ...]
+    observation_metadata: dict[Path, ObservationArchiveMetadata]
+    file_outcomes: dict[Path, ArchiveFileOutcome]
+
+
 class _HistoricalTargetLookup:
     """Recover one historical target from the generated root-index record format."""
 
@@ -56,7 +67,7 @@ class _HistoricalTargetLookup:
 
     def target_for(self, archive_path: str) -> str:
         content = self._read(archive_path)
-        if not content.startswith("# Archive\n"):
+        if not content.startswith("# "):
             self._fail(archive_path, "index is malformed: missing archive heading")
         headings = tuple(re.finditer(r"^### Observation .+$", content, re.MULTILINE))
         if not headings:
@@ -95,6 +106,8 @@ class _HistoricalTargetLookup:
         if self._content is not None:
             return self._content
         try:
+            if self._index_path.is_symlink():
+                self._fail(archive_path, "index must not be a symbolic link")
             self._content = self._index_path.read_text()
         except FileNotFoundError:
             self._fail(archive_path, "archive-root INDEX.md is missing")
@@ -108,7 +121,7 @@ class _HistoricalTargetLookup:
 
 
 def planned_index_paths(plan: ArchivePlan) -> tuple[Path, ...]:
-    """Return deterministic target-level or archive-root index paths without I/O."""
+    """Return deterministic first-level index paths without I/O."""
     paths = {_index_directory(plan, observation) / "INDEX.md" for observation in plan.observations}
     return tuple(sorted(paths, key=lambda path: path.as_posix()))
 
@@ -117,18 +130,49 @@ def generate_archive_indexes(
     plan: ArchivePlan, execution: ArchiveExecutionResult
 ) -> tuple[ArchiveIndexResult, ...]:
     """Safely generate all target indexes represented by an executed plan."""
-    outcomes = {result.destination_path: result.outcome for result in execution.files}
+    return generate_indexes(
+        IndexGenerationRequest(
+            archive_root=plan.config.archive_root,
+            hierarchy_template=plan.config.hierarchy_template,
+            index_paths=planned_index_paths(plan),
+            observation_metadata={
+                item.observation_directory: item.metadata for item in plan.observations
+            },
+            file_outcomes={result.destination_path: result.outcome for result in execution.files},
+        )
+    )
+
+
+def generate_indexes(request: IndexGenerationRequest) -> tuple[ArchiveIndexResult, ...]:
+    """Generate known indexes using shared extraction, rendering and publication."""
     results = []
-    for index_path in planned_index_paths(plan):
+    for index_path in sorted(set(request.index_paths)):
         try:
-            records = _records_for_index(plan, index_path, outcomes)
-            if not records:
+            _require_safe_path(request.archive_root, index_path)
+            if index_path.parent.parent != request.archive_root or index_path.name != "INDEX.md":
+                raise ValueError("Index destination must be at the first hierarchy level")
+            records, failures = _records_for_index(request, index_path, request.file_outcomes)
+            if not records and not failures:
                 continue
+            first_token = request.hierarchy_template.split("/")[0]
+            heading = index_path.parent.name
+            if first_token == "{session_end_date}":
+                heading = _display_date(heading)
             rendered = _render(
                 records,
-                archive_root_index="{target}" not in plan.config.hierarchy_template.split("/"),
+                archive_root_index=first_token != "{target}",
+                heading=heading,
+                failures=failures,
             )
-            results.append(_write_index(plan.config.archive_root, index_path, rendered))
+            published = _write_index(request.archive_root, index_path, rendered)
+            if failures:
+                published = ArchiveIndexResult(
+                    index_path,
+                    ArchiveIndexOutcome.FAILED,
+                    "Observations not indexed: "
+                    + "; ".join(f"{path}: {reason}" for path, reason in failures),
+                )
+            results.append(published)
         except (FitsError, OSError, ValueError) as error:
             results.append(
                 ArchiveIndexResult(
@@ -141,44 +185,48 @@ def generate_archive_indexes(
 
 
 def _index_directory(plan: ArchivePlan, observation: PlannedArchiveObservation) -> Path:
-    tokens = plan.config.hierarchy_template.split("/")
-    if "{target}" not in tokens:
-        index_directory = plan.config.archive_root
-    else:
-        target_position = tokens.index("{target}")
-        relative = observation.hierarchy_directory.relative_to(plan.config.archive_root)
-        index_directory = plan.config.archive_root.joinpath(*relative.parts[: target_position + 1])
+    relative = observation.hierarchy_directory.relative_to(plan.config.archive_root)
+    index_directory = plan.config.archive_root / relative.parts[0]
     _require_safe_path(plan.config.archive_root, index_directory / "INDEX.md")
     return index_directory
 
 
 def _records_for_index(
-    plan: ArchivePlan,
+    plan: IndexGenerationRequest,
     index_path: Path,
     current_outcomes: dict[Path, ArchiveFileOutcome],
-) -> tuple[_IndexObservation, ...]:
+) -> tuple[tuple[_IndexObservation, ...], tuple[tuple[str, str], ...]]:
     index_directory = index_path.parent
     if not index_directory.exists():
-        return ()
-    archive_root_index = "{target}" not in plan.config.hierarchy_template.split("/")
-    historical_targets = _HistoricalTargetLookup(index_path) if archive_root_index else None
+        return (), ()
+    archive_root_index = plan.hierarchy_template.split("/")[0] != "{target}"
+    recovery_path = index_path if index_path.exists() else plan.archive_root / "INDEX.md"
+    historical_targets = _HistoricalTargetLookup(recovery_path) if archive_root_index else None
     records = []
+    failures = []
     for observation_directory in sorted(
         (
             path
             for path in index_directory.rglob("observation_*")
             if path.is_dir()
+            and not any(part.is_symlink() for part in (path, *path.parents))
             and ((path / "fits_images" / "lights").is_dir() or (path / "seestar_stacked").is_dir())
         ),
         key=lambda path: path.as_posix(),
     ):
-        record = _record_from_directory(
-            plan,
-            index_directory,
-            observation_directory,
-            current_outcomes,
-            historical_targets=historical_targets,
-        )
+        try:
+            record = _record_from_directory(
+                plan,
+                index_directory,
+                observation_directory,
+                current_outcomes,
+                historical_targets=historical_targets,
+            )
+        except (FitsError, OSError, ValueError) as error:
+            failures.append(
+                (observation_directory.relative_to(plan.archive_root).as_posix(), str(error))
+            )
+            continue
         if record is not None:
             records.append(record)
     return tuple(
@@ -192,11 +240,11 @@ def _records_for_index(
                 *((item.archive_path,) if archive_root_index else ()),
             ),
         )
-    )
+    ), tuple(failures)
 
 
 def _record_from_directory(
-    plan: ArchivePlan,
+    plan: IndexGenerationRequest,
     index_directory: Path,
     observation_directory: Path,
     current_outcomes: dict[Path, ArchiveFileOutcome],
@@ -204,20 +252,15 @@ def _record_from_directory(
     historical_targets: _HistoricalTargetLookup | None = None,
 ) -> _IndexObservation | None:
     hierarchy_directory = observation_directory.parent
-    relative = hierarchy_directory.relative_to(plan.config.archive_root)
-    tokens = plan.config.hierarchy_template.split("/")
+    relative = hierarchy_directory.relative_to(plan.archive_root)
+    tokens = plan.hierarchy_template.split("/")
     if len(relative.parts) != len(tokens):
         return None
     values = dict(zip(tokens, relative.parts, strict=True))
-    if "{target}" in tokens:
-        expected_index_directory = plan.config.archive_root.joinpath(
-            *relative.parts[: tokens.index("{target}") + 1]
-        )
-    else:
-        expected_index_directory = plan.config.archive_root
+    expected_index_directory = plan.archive_root / relative.parts[0]
     if index_directory != expected_index_directory:
         return None
-    archive_path = observation_directory.relative_to(plan.config.archive_root).as_posix()
+    archive_path = observation_directory.relative_to(plan.archive_root).as_posix()
     if historical_targets is not None and _has_current_collision(
         observation_directory, current_outcomes
     ):
@@ -237,11 +280,8 @@ def _record_from_directory(
     evidence = (*light_inspections, *((stack_inspection,) if stack_inspection else ()))
     first_light = _minimum(item.captured_at for item in light_inspections)
     last_light = _maximum(item.captured_at for item in light_inspections)
-    planned = next(
-        (item for item in plan.observations if item.observation_directory == observation_directory),
-        None,
-    )
-    target = planned.metadata.logical_target if planned is not None else _fits_target(evidence)
+    planned = plan.observation_metadata.get(observation_directory)
+    target = planned.logical_target if planned is not None else _fits_target(evidence)
     if target is None:
         target = values.get("{target}")
     if target is None:
@@ -254,11 +294,11 @@ def _record_from_directory(
         archive_path=archive_path,
         location=(
             values.get("{location}")
-            or (planned.metadata.logical_location if planned is not None else "unknown")
+            or (planned.logical_location if planned is not None else "unknown")
         ),
         session_date=(
             values.get("{session_end_date}")
-            or (planned.metadata.session_end_date if planned is not None else "unknown")
+            or (planned.session_end_date if planned is not None else "unknown")
         ),
         observation_name=observation_directory.name,
         telescope=_first(item.telescope for item in evidence),
@@ -299,19 +339,26 @@ def _fits_target(inspections) -> str | None:
 def _established_fits(
     directory: Path, current_outcomes: dict[Path, ArchiveFileOutcome]
 ) -> tuple[Path, ...]:
-    if not directory.is_dir():
+    if not directory.is_dir() or any(part.is_symlink() for part in (directory, *directory.parents)):
         return ()
     return tuple(
         path
         for path in sorted(directory.iterdir(), key=lambda item: item.name.casefold())
         if path.is_file()
+        and not path.is_symlink()
         and path.suffix.casefold() in _FITS_SUFFIXES
         and current_outcomes.get(path, ArchiveFileOutcome.SKIPPED_IDENTICAL) in _ESTABLISHED
     )
 
 
-def _render(records: tuple[_IndexObservation, ...], *, archive_root_index: bool = False) -> str:
-    lines = ["# Archive" if archive_root_index else f"# {_escape(records[0].target)}", ""]
+def _render(
+    records: tuple[_IndexObservation, ...],
+    *,
+    archive_root_index: bool = False,
+    heading: str,
+    failures: tuple[tuple[str, str], ...] = (),
+) -> str:
+    lines = [f"# {_escape(heading)}", ""]
     current_group = None
     for record in records:
         group = (
@@ -352,6 +399,10 @@ def _render(records: tuple[_IndexObservation, ...], *, archive_root_index: bool 
             ]
         )
         lines.extend(details)
+    if failures:
+        lines.extend(["## Observations not indexed", ""])
+        lines.extend(f"- {_escape(path)}: {_escape(reason)}" for path, reason in failures)
+        lines.append("")
     return "\n".join(lines)
 
 

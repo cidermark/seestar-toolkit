@@ -636,7 +636,7 @@ def test_index_placement_follows_alternative_hierarchy(tmp_path: Path) -> None:
         explicit_location="Home",
     )
 
-    assert result.indexes[0].index_path == archive_root / "Home/20260903/Target/INDEX.md"
+    assert result.indexes[0].index_path == archive_root / "Home/INDEX.md"
     assert result.indexes[0].index_path.is_file()
 
 
@@ -842,7 +842,7 @@ def test_archive_cli_dry_run_reports_telescope_hierarchy_and_resolved_destinatio
     output = capsys.readouterr().out
     assert f"Hierarchy: {hierarchy}" in output
     assert f"Destination: {archive_root / 'S50_12345678/Target/20260903/observation_01'}" in output
-    assert f"Index: {archive_root / 'S50_12345678/Target/INDEX.md'}" in output
+    assert f"Index: {archive_root / 'S50_12345678/INDEX.md'}" in output
 
 
 def test_archive_cli_verbose_dry_run_groups_complete_mappings_by_observation(
@@ -1702,7 +1702,7 @@ def test_telescope_hierarchy_preserves_copy_collision_and_source_safety(tmp_path
 
 def test_target_free_collision_preserves_complete_existing_root_index(tmp_path: Path) -> None:
     archive_root = tmp_path / "archive"
-    hierarchy = "{telescope}"
+    hierarchy = "{location}/{telescope}"
     first_root, _, _ = _source_tree(tmp_path / "first", include_stack=False)
     second_root, second_lights, _ = _source_tree(tmp_path / "second", include_stack=False)
     _set_device(first_root, "S50_00000001")
@@ -1718,15 +1718,17 @@ def test_target_free_collision_preserves_complete_existing_root_index(tmp_path: 
         first_root,
         archive_root=archive_root,
         hierarchy_template=hierarchy,
+        explicit_location="Home",
     )
     second = archive_seestar_session(
         second_root,
         archive_root=archive_root,
         hierarchy_template=hierarchy,
+        explicit_location="Home",
     )
     assert first.status is SeestarArchiveStatus.COMPLETE
     assert second.status is SeestarArchiveStatus.COMPLETE
-    index_path = archive_root / "INDEX.md"
+    index_path = archive_root / "Home/INDEX.md"
     index_before = index_path.read_bytes()
     assert b"First Target" in index_before
     assert b"Second Target" in index_before
@@ -1740,15 +1742,17 @@ def test_target_free_collision_preserves_complete_existing_root_index(tmp_path: 
         second_root,
         archive_root=archive_root,
         hierarchy_template=hierarchy,
+        explicit_location="Home",
     )
 
     assert collided.status is SeestarArchiveStatus.FAILED
     assert collided.execution.files[0].outcome is ArchiveFileOutcome.COLLISION
     assert collided.indexes[0].outcome is ArchiveIndexOutcome.FAILED
     assert collided.indexes[0].diagnostic is not None
-    assert "S50_00000002/observation_01" in collided.indexes[0].diagnostic
+    assert "Home/S50_00000002/observation_01" in collided.indexes[0].diagnostic
     assert "collision" in collided.indexes[0].diagnostic
-    assert index_path.read_bytes() == index_before
+    assert b"First Target" in index_path.read_bytes()
+    assert "## Observations not indexed" in index_path.read_text()
     assert archived_destination.read_bytes() == archived_before
     assert second_lights[0].read_bytes() == source_after
 
@@ -1864,7 +1868,7 @@ def test_target_free_incremental_archive_recovers_historical_target_from_index(
     tmp_path: Path,
 ) -> None:
     archive_root = tmp_path / "archive"
-    hierarchy = "{telescope}"
+    hierarchy = "{location}/{telescope}"
     historical, _, _ = _source_tree(tmp_path / "historical")
     _set_device(historical, "S50_00000001")
     _remove_object_metadata(historical)
@@ -1873,6 +1877,7 @@ def test_target_free_incremental_archive_recovers_historical_target_from_index(
         historical,
         archive_root=archive_root,
         hierarchy_template=hierarchy,
+        explicit_location="Home",
     )
     assert first.status is SeestarArchiveStatus.COMPLETE
 
@@ -1886,14 +1891,15 @@ def test_target_free_incremental_archive_recovers_historical_target_from_index(
         incoming,
         archive_root=archive_root,
         hierarchy_template=hierarchy,
+        explicit_location="Home",
     )
 
     assert second.status is SeestarArchiveStatus.COMPLETE
-    content = (archive_root / "INDEX.md").read_text()
+    content = (archive_root / "Home/INDEX.md").read_text()
     assert content.count("- Target: Target") == 1
     assert content.count("- Target: Current Target") == 1
-    assert "- Archive path: S50_00000001/observation_01" in content
-    assert "- Archive path: S50_00000002/observation_01" in content
+    assert "- Archive path: Home/S50_00000001/observation_01" in content
+    assert "- Archive path: Home/S50_00000002/observation_01" in content
     assert _tree_fingerprint(historical) == historical_sources
     assert _tree_fingerprint(incoming) == incoming_sources
 
@@ -1904,7 +1910,7 @@ def test_target_free_recovery_failure_preserves_index_and_returns_one(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     archive_root = tmp_path / "archive"
-    hierarchy = "{telescope}"
+    hierarchy = "{location}/{telescope}"
     historical, _, _ = _source_tree(tmp_path / "historical")
     _set_device(historical, "S50_00000001")
     _remove_object_metadata(historical)
@@ -1912,10 +1918,11 @@ def test_target_free_recovery_failure_preserves_index_and_returns_one(
         historical,
         archive_root=archive_root,
         hierarchy_template=hierarchy,
+        explicit_location="Home",
     )
     assert first.status is SeestarArchiveStatus.COMPLETE
-    index_path = archive_root / "INDEX.md"
-    assert "- Archive path: S50_00000001/observation_01" in index_path.read_text()
+    index_path = archive_root / "Home/INDEX.md"
+    assert "- Archive path: Home/S50_00000001/observation_01" in index_path.read_text()
 
     malformed = b"# Archive\n\n### Observation 01\n\n- Target: Target\n"
     index_path.write_bytes(malformed)
@@ -1933,19 +1940,21 @@ def test_target_free_recovery_failure_preserves_index_and_returns_one(
             str(archive_root),
             "--hierarchy",
             hierarchy,
+            "--location",
+            "Home",
             "--non-interactive",
         ]
     )
 
     assert status == 1
-    assert index_path.read_bytes() == malformed
+    assert "## Observations not indexed" in index_path.read_text()
     assert {path: _fingerprint(path) for path in archived_before} == archived_before
     assert {path: _fingerprint(path) for path in sources} == source_before
     assert len(tuple(archive_root.rglob("*.fit"))) == 4
     captured = capsys.readouterr()
     assert "Archive partial" in captured.out
     assert "Index failed" in captured.err
-    assert "S50_00000001/observation_01" in captured.err
+    assert "Home/S50_00000001/observation_01" in captured.err
     assert "malformed" in captured.err
 
 

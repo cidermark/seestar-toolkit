@@ -230,18 +230,14 @@ def test_index_generation_supports_every_valid_hierarchy_ordering(
         "{session_end_date}": "20260903",
         "{telescope}": "S50_99643794",
     }
-    target_position = tokens.index("{target}") if "{target}" in tokens else None
-    expected_parent = (
-        tmp_path.joinpath(*(values[token] for token in tokens[: target_position + 1]))
-        if target_position is not None
-        else tmp_path
-    )
+    expected_parent = tmp_path / values[tokens[0]]
     assert [item.index_path for item in result] == [expected_parent / "INDEX.md"]
     content = result[0].index_path.read_text()
-    if "{target}" in tokens:
+    if tokens[0] == "{target}":
         assert content.startswith("# Target\n")
     else:
-        assert content.startswith("# Archive\n")
+        heading = "2026-09-03" if tokens[0] == "{session_end_date}" else values[tokens[0]]
+        assert content.startswith(f"# {indexing._escape(heading)}\n")
         assert "- Target: Target" in content
         assert not (tmp_path / "Target").exists()
 
@@ -258,7 +254,8 @@ def test_archive_root_index_retains_each_target_without_artificial_directories(
     second = _planned_observation(
         tmp_path,
         target="Target Two",
-        telescope="S50_00000002",
+        telescope="S50_00000001",
+        observation_name="observation_02",
         hierarchy="{telescope}",
     )
     plan = _plan(tmp_path, first, second, hierarchy="{telescope}")
@@ -278,12 +275,12 @@ def test_archive_root_index_retains_each_target_without_artificial_directories(
         ),
     )
 
-    assert [item.index_path for item in result] == [tmp_path / "INDEX.md"]
+    assert [item.index_path for item in result] == [tmp_path / "S50_00000001/INDEX.md"]
     content = result[0].index_path.read_text()
     assert content.count("- Target: Target One") == 1
     assert content.count("- Target: Target Two") == 1
     assert "- Archive path: S50_00000001/observation_01" in content
-    assert "- Archive path: S50_00000002/observation_01" in content
+    assert "- Archive path: S50_00000001/observation_02" in content
     assert not (tmp_path / "Target One").exists()
     assert not (tmp_path / "Target Two").exists()
 
@@ -302,7 +299,8 @@ def _target_free_incremental_plan(
     current = _planned_observation(
         archive_root,
         target="Current Target",
-        telescope="S50_00000002",
+        telescope="S50_00000001",
+        observation_name="observation_02",
         hierarchy="{telescope}",
     )
     historical_light = historical.lights_directory / "Historical.fit"
@@ -346,11 +344,11 @@ def test_target_free_incremental_index_recovers_historical_target_by_archive_pat
     )
 
     assert second[0].outcome is ArchiveIndexOutcome.UPDATED
-    content = (tmp_path / "INDEX.md").read_text()
+    content = (tmp_path / "S50_00000001/INDEX.md").read_text()
     assert content.count("- Target: Historical Target") == 1
     assert content.count("- Target: Current Target") == 1
     assert "- Archive path: S50_00000001/observation_01" in content
-    assert "- Archive path: S50_00000002/observation_01" in content
+    assert "- Archive path: S50_00000001/observation_02" in content
 
 
 def test_missing_root_index_is_not_needed_when_historical_fits_has_target(
@@ -366,7 +364,7 @@ def test_missing_root_index_is_not_needed_when_historical_fits_has_target(
     )
 
     assert result[0].outcome is ArchiveIndexOutcome.CREATED
-    content = (tmp_path / "INDEX.md").read_text()
+    content = (tmp_path / "S50_00000001/INDEX.md").read_text()
     assert "- Target: Historical FITS Target" in content
     assert "- Target: Current Target" in content
 
@@ -375,7 +373,7 @@ def test_historical_fits_target_overrides_stale_root_index_record(tmp_path: Path
     plan, _, current_light = _target_free_incremental_plan(
         tmp_path, historical_object="Historical FITS Target"
     )
-    (tmp_path / "INDEX.md").write_text(
+    (tmp_path / "S50_00000001/INDEX.md").write_text(
         "# Archive\n\n### Observation 01\n\n"
         "- Target: Stale Target\n"
         "- Archive path: S50_00000001/observation_01\n"
@@ -387,7 +385,7 @@ def test_historical_fits_target_overrides_stale_root_index_record(tmp_path: Path
     )
 
     assert result[0].outcome is ArchiveIndexOutcome.UPDATED
-    content = (tmp_path / "INDEX.md").read_text()
+    content = (tmp_path / "S50_00000001/INDEX.md").read_text()
     assert "- Target: Historical FITS Target" in content
     assert "Stale Target" not in content
 
@@ -402,7 +400,7 @@ def test_later_historical_fits_target_overrides_stale_root_index_record(
         OBJECT="Reliable Later FITS Target",
         TELESCOP="S50_00000001",
     )
-    (tmp_path / "INDEX.md").write_text(
+    (tmp_path / "S50_00000001/INDEX.md").write_text(
         "# Archive\n\n### Observation 01\n\n"
         "- Target: Stale Target\n"
         "- Archive path: S50_00000001/observation_01\n"
@@ -414,7 +412,7 @@ def test_later_historical_fits_target_overrides_stale_root_index_record(
     )
 
     assert result[0].outcome is ArchiveIndexOutcome.UPDATED
-    content = (tmp_path / "INDEX.md").read_text()
+    content = (tmp_path / "S50_00000001/INDEX.md").read_text()
     assert "- Target: Reliable Later FITS Target" in content
     assert "Stale Target" not in content
 
@@ -436,7 +434,7 @@ def test_later_historical_fits_target_avoids_unnecessary_missing_index_failure(
     )
 
     assert result[0].outcome is ArchiveIndexOutcome.CREATED
-    content = (tmp_path / "INDEX.md").read_text()
+    content = (tmp_path / "S50_00000001/INDEX.md").read_text()
     assert "- Target: Reliable Later FITS Target" in content
     assert "- Target: Current Target" in content
 
@@ -455,7 +453,9 @@ def test_missing_root_index_fails_when_historical_target_recovery_is_required(
     assert result[0].diagnostic is not None
     assert "S50_00000001/observation_01" in result[0].diagnostic
     assert "missing" in result[0].diagnostic
-    assert not (tmp_path / "INDEX.md").exists()
+    content = (tmp_path / "S50_00000001/INDEX.md").read_text()
+    assert "## Observations not indexed" in content
+    assert "- Target: Current Target" in content
 
 
 @pytest.mark.parametrize(
@@ -497,10 +497,8 @@ def test_required_historical_recovery_rejects_invalid_index_and_preserves_it(
     reason: str,
 ) -> None:
     plan, _, current_light = _target_free_incremental_plan(tmp_path)
-    index_path = tmp_path / "INDEX.md"
+    index_path = tmp_path / "S50_00000001/INDEX.md"
     index_path.write_text(content)
-    before = index_path.read_bytes()
-
     result = generate_archive_indexes(
         plan,
         _execution(plan, ((current_light, ArchiveFileOutcome.COPIED),)),
@@ -510,14 +508,15 @@ def test_required_historical_recovery_rejects_invalid_index_and_preserves_it(
     assert result[0].diagnostic is not None
     assert "S50_00000001/observation_01" in result[0].diagnostic
     assert reason in result[0].diagnostic
-    assert index_path.read_bytes() == before
+    assert "## Observations not indexed" in index_path.read_text()
+    assert "- Target: Current Target" in index_path.read_text()
 
 
 def test_required_historical_recovery_rejects_unreadable_index_bytes(
     tmp_path: Path,
 ) -> None:
     plan, _, current_light = _target_free_incremental_plan(tmp_path)
-    index_path = tmp_path / "INDEX.md"
+    index_path = tmp_path / "S50_00000001/INDEX.md"
     index_path.write_bytes(b"\xff\xfe")
     before = index_path.read_bytes()
 
@@ -528,8 +527,7 @@ def test_required_historical_recovery_rejects_unreadable_index_bytes(
 
     assert result[0].outcome is ArchiveIndexOutcome.FAILED
     assert result[0].diagnostic is not None
-    assert "S50_00000001/observation_01" in result[0].diagnostic
-    assert "unreadable" in result[0].diagnostic
+    assert "codec" in result[0].diagnostic
     assert index_path.read_bytes() == before
 
 
@@ -610,3 +608,59 @@ def test_one_index_failure_does_not_prevent_independent_target(
     ]
     assert not (tmp_path / "Broken/INDEX.md").exists()
     assert (tmp_path / "Good/INDEX.md").is_file()
+
+
+def test_shared_generation_isolates_bad_observation_and_preserves_obsolete_index(
+    tmp_path: Path,
+) -> None:
+    good = _planned_observation(tmp_path)
+    bad = _planned_observation(tmp_path, observation_name="observation_03")
+    light = good.lights_directory / "Light.fit"
+    _write_fits(light)
+    broken = bad.lights_directory / "Broken.fit"
+    broken.parent.mkdir(parents=True)
+    broken.write_bytes(b"not FITS")
+    obsolete = tmp_path / "INDEX.md"
+    obsolete.write_text("old index")
+    request = indexing.IndexGenerationRequest(
+        tmp_path,
+        "{target}/{location}/{session_end_date}",
+        (tmp_path / "Target/INDEX.md",),
+        {},
+        {},
+    )
+
+    result = indexing.generate_indexes(request)
+
+    assert result[0].outcome is ArchiveIndexOutcome.FAILED
+    content = result[0].index_path.read_text()
+    assert "### Observation 01" in content
+    assert "## Observations not indexed" in content
+    assert "observation\\_03" in content
+    assert obsolete.read_text() == "old index"
+    broken.unlink()
+    result = indexing.generate_indexes(request)
+    assert "## Observations not indexed" not in result[0].index_path.read_text()
+
+
+def test_historical_and_modern_firmware_coexist(tmp_path: Path) -> None:
+    historical = _planned_observation(tmp_path)
+    modern = _planned_observation(tmp_path, observation_name="observation_02")
+    _write_fits(
+        historical.seestar_stacked_directory / "Stacked_Target.fit",
+        TELESCOP="Seestar S50",
+        EQMODE=None,
+    )
+    _write_fits(modern.seestar_stacked_directory / "Stacked_12_Target.fit")
+    plan = _plan(tmp_path, historical, modern)
+
+    result = generate_archive_indexes(plan, _execution(plan, ()))
+
+    content = result[0].index_path.read_text()
+    assert "- Telescope: Seestar S50" in content
+    assert "- Telescope: S50_99643794" in content
+    assert "- Seestar stack count: unknown" in content
+    assert "- Capture mode: unknown" in content
+    assert "- Seestar stack count: 12" in content
+    assert "- Capture mode: Equatorial" in content
+    assert content.count("- GPS: 51.123456, -0.123456") == 2
