@@ -6,12 +6,12 @@
 |---|---|
 | Enhancement | ENH-009 |
 | Title | Standalone Archive Index Rebuilding |
-| Revision | 2 |
+| Revision | 3 |
 | Status | SPECIFICATION — APPROVED |
 | Repository | cidermark/seestar-toolkit |
 | Baseline branch | main |
 | Last verified baseline | d13dd95 |
-| Implementation authorised | ENH-009a only; ENH-009b and ENH-009c pending |
+| Implementation authorised | ENH-009a and ENH-009b; ENH-009b resumption pending amendment review; ENH-009c pending |
 
 ### Related enhancements
 
@@ -294,27 +294,35 @@ All consumers shall use the same index placement and formatting functionality.
 
 An explicit index rebuild authorises replacement of existing indexes and removal of obsolete indexes.
 
-The origin or ownership of an existing `INDEX.md` is irrelevant.
+The origin or ownership of an existing `INDEX.md` is irrelevant within recognised Seestar Toolkit archive structures and the archive root. Index identification, regeneration and removal are restricted to those structures and the archive root. Ignore indexes within unrelated directory structures regardless of filename. An `INDEX.md` alone does not establish that a directory is a recognised archive structure; recognition remains governed by D02, D03 and D04 without new directory recognition rules.
+
+Successful hierarchy identification or explicit validation is required before any index modifications.
 
 During rebuilding:
 
-- Replace existing indexes at the correct hierarchy level.
+- Regenerate correctly placed indexes with observations at the correct hierarchy level.
 - Create missing indexes.
-- Remove obsolete `INDEX.md` files outside the correct hierarchy level.
-- Remove obsolete indexes only after corresponding replacement indexes have been successfully published.
+- Remove correctly placed indexes in recognised scopes where successful discovery confirms there are no observations, without generating empty replacement indexes.
+- Remove obsolete `INDEX.md` files outside the correct hierarchy level within recognised archive structures. Where corresponding observations exist, remove them only after all corresponding replacement indexes have been successfully published. Where successful discovery confirms that a recognised scope contains no corresponding observations, remove its indexes without requiring replacements.
+- Remove a legacy archive-root index after successful publication of its corresponding replacement indexes, or without replacement where successful discovery confirms that the recognised archive contains no observations.
+- Preserve affected indexes and report failure where discovery is incomplete or has failed. Do not treat observation discovery or metadata failure as confirmation that no observations exist. Handle identifiable incomplete or damaged observations under D06.
 - Recover permitted historical metadata before replacing or removing existing indexes, subject to D05d's approved best-effort limitation.
 - Reuse existing safe index replacement functionality.
 - Leave existing indexes unchanged when regenerated contents are identical.
 - Report filesystem failures and continue processing independent indexes.
 - Restrict operations to the supplied archive root.
 - Do not follow symbolic links.
+- Ignore indexes accessible through symbolic links.
 - Leave `MASTER_INDEX.md` and all other archive contents untouched.
+- Do not delete directories, including those left empty following index removal.
 
 No ownership identification, generator markers, persistent backup files or additional confirmation prompts are required.
 
 Obsolete index removal applies to standalone index rebuilding and subsequent ENH-008 integration.
 
 Normal archive processing shall use the revised index placement rules but shall not perform obsolete index cleanup.
+
+**Clarification approved 1 December 2026:** ENH-009b implementation stopped before repository modifications because D08 did not explicitly define removal of indexes without corresponding discovered observations. The user reaffirmed that unrelated directory structures are ignored, determined that an index for a recognised scope containing no observations serves no useful purpose, and agreed that empty replacement indexes are unnecessary. This clarification resolves the original implementation blocker.
 
 ### D09 — Safe replacement and recovery
 
@@ -429,13 +437,13 @@ Each stage requires separate authorisation and evidence review.
 | E009-14 | Observation boundaries and numbering are preserved. |
 | E009-15 | Current configuration is applied where metadata is not represented by the existing hierarchy. |
 | E009-16 | Permitted historical target metadata is recovered before existing indexes are replaced or removed, subject to D05d's approved best-effort limitation. |
-| E009-17 | Missing, outdated and manually created indexes at valid destinations are regenerated as appropriate. |
-| E009-18 | Obsolete indexes are removed following successful replacement. |
-| E009-19 | Failed index replacement preserves the existing index and corresponding obsolete indexes. |
+| E009-17 | Missing, outdated and manually created indexes at valid destinations are regenerated as appropriate. Empty indexes are not generated for recognised archive scopes containing no observations. |
+| E009-18 | Obsolete indexes are removed following successful replacement. Existing indexes within confirmed empty recognised archive scopes are removed without requiring replacement indexes. |
+| E009-19 | Failed index replacement preserves the existing index and corresponding obsolete indexes. Affected existing indexes are preserved when discovery is incomplete or has failed. |
 | E009-20 | Identical regenerated indexes remain unchanged. |
 | E009-21 | Independent indexes continue processing following filesystem failures. |
 | E009-22 | Symbolic links are not followed and operations remain within the archive root. |
-| E009-23 | MASTER_INDEX.md and non-index archive contents remain unchanged. |
+| E009-23 | MASTER_INDEX.md and non-index archive contents remain unchanged. Indexes within unrelated directory structures remain unchanged. |
 | E009-24 | The rebuilding capability is directly reusable by future ENH-008 functionality. |
 
 ### CLI integration and validation — ENH-009c
@@ -498,6 +506,8 @@ Validation shall include:
 
 Validation evidence shall be reviewed against the acceptance criteria before formal stage completion.
 
+ENH-009b validation shall additionally cover correctly placed and obsolete indexes with no observations; legacy archive-root indexes; indexes in unrelated directory structures; incomplete or failed observation discovery; identifiable damaged observations; preservation of directories after index removal; replacement dependencies; and archive-root containment and symbolic link safeguards.
+
 ### ENH-009a implementation, independent validation and closure evidence
 
 The feature branch checkpoint was completed and ENH-009a implementation was authorised and completed. Its Git commit remains pending.
@@ -517,7 +527,7 @@ Independent validation originally returned **FOLLOW-UP REQUIRED**, identifying a
 
 Independent validation recorded 184 focused tests passed; the full regression suite passed 943 tests with two warnings; Ruff and `git diff --check` passed. All 64 supported hierarchy combinations and orderings were independently exercised through complete archive workflows. Synthetic FITS fixtures verified historical and modern firmware compatibility. Safe index replacement and preservation of obsolete indexes were verified. No unrelated regression coverage was removed. Both warnings were confirmed as pre-existing duplicate-member release-validation fixtures. Independent validation made no repository changes.
 
-No corrective implementation was required after approval of the limitation. ENH-009a formal stage closure evidence is recorded here. ENH-009b and ENH-009c implementation authorisation and overall ENH-009 formal closure remain pending.
+No corrective implementation was required after approval of the limitation. ENH-009a formal stage closure evidence is recorded here. At that checkpoint ENH-009b and ENH-009c implementation authorisation and overall ENH-009 formal closure remained pending.
 
 ## 11. Repository and change control
 
@@ -531,7 +541,7 @@ Create a dedicated ENH-009 feature branch before implementation, in accordance w
 
 Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
 
-No Git operation or further implementation is authorised by this specification. ENH-009a implementation was separately authorised; ENH-009b and ENH-009c remain unauthorised.
+No Git operation is authorised by this specification. ENH-009a and ENH-009b implementation were separately authorised; ENH-009b resumption is pending review of this amendment, and ENH-009c remains unauthorised.
 
 ## 12. Formal closure criteria
 
@@ -559,7 +569,8 @@ ENH-009 may be formally completed only when:
 | Historical recovery limitation | APPROVED — 27 November 2026 |
 | ENH-009a formal stage closure | Evidence recorded |
 | ENH-009a Git commit | PENDING |
-| ENH-009b implementation authorisation | PENDING |
+| D08 clarification | APPROVED — 1 December 2026; original blocker resolved |
+| ENH-009b implementation authorisation | Previously GRANTED; implementation resumption pending amendment review |
 | ENH-009c implementation authorisation | PENDING |
 | Overall ENH-009 formal closure | PENDING |
 
