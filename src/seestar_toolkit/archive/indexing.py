@@ -5,11 +5,11 @@ from __future__ import annotations
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
-from seestar_toolkit.fits import FitsError, inspect_fits
+from seestar_toolkit.fits import FitsError, FitsInspection, inspect_fits
 
 from .execution_models import ArchiveExecutionResult, ArchiveFileOutcome
 from .index_models import ArchiveIndexOutcome, ArchiveIndexResult
@@ -56,6 +56,10 @@ class IndexGenerationRequest:
     index_paths: tuple[Path, ...]
     observation_metadata: dict[Path, ObservationArchiveMetadata]
     file_outcomes: dict[Path, ArchiveFileOutcome]
+    observation_directories: tuple[Path, ...] | None = None
+    observation_errors: dict[Path, str] = field(default_factory=dict)
+    inspections: dict[Path, FitsInspection] = field(default_factory=dict)
+    observation_files: dict[Path, tuple[Path, ...]] = field(default_factory=dict)
 
 
 class _HistoricalTargetLookup:
@@ -165,11 +169,17 @@ def generate_indexes(request: IndexGenerationRequest) -> tuple[ArchiveIndexResul
                 failures=failures,
             )
             published = _write_index(request.archive_root, index_path, rendered)
+            published = replace(
+                published,
+                observations_indexed=len(records),
+                observations_not_indexed=len(failures),
+                published=True,
+            )
             if failures:
-                published = ArchiveIndexResult(
-                    index_path,
-                    ArchiveIndexOutcome.FAILED,
-                    "Observations not indexed: "
+                published = replace(
+                    published,
+                    outcome=ArchiveIndexOutcome.FAILED,
+                    diagnostic="Observations not indexed: "
                     + "; ".join(f"{path}: {reason}" for path, reason in failures),
                 )
             results.append(published)
@@ -204,17 +214,21 @@ def _records_for_index(
     historical_targets = _HistoricalTargetLookup(recovery_path) if archive_root_index else None
     records = []
     failures = []
-    for observation_directory in sorted(
-        (
+    directories = plan.observation_directories
+    if directories is None:
+        directories = tuple(
             path
             for path in index_directory.rglob("observation_*")
             if path.is_dir()
             and not any(part.is_symlink() for part in (path, *path.parents))
             and ((path / "fits_images" / "lights").is_dir() or (path / "seestar_stacked").is_dir())
-        ),
-        key=lambda path: path.as_posix(),
-    ):
+        )
+    for observation_directory in sorted(directories):
+        if not observation_directory.is_relative_to(index_directory):
+            continue
         try:
+            if observation_directory in plan.observation_errors:
+                raise ValueError(plan.observation_errors[observation_directory])
             record = _record_from_directory(
                 plan,
                 index_directory,
@@ -268,15 +282,45 @@ def _record_from_directory(
             f"Root index publication is unsafe for {archive_path}: "
             "a current archive collision prevents reliable record regeneration"
         )
-    light_paths = _established_fits(
-        observation_directory / "fits_images" / "lights", current_outcomes
-    )
-    stack_paths = _established_fits(observation_directory / "seestar_stacked", current_outcomes)
+    if observation_directory in plan.observation_files:
+        files = plan.observation_files[observation_directory]
+        light_paths = tuple(path for path in files if path.parent.name == "lights")
+        stack_paths = tuple(path for path in files if path.parent.name == "seestar_stacked")
+    else:
+        light_paths = _established_fits(
+            observation_directory / "fits_images" / "lights", current_outcomes
+        )
+        if plan.observation_directories is not None:
+            light_paths = tuple(
+                sorted(
+                    set(
+                        (
+                            *light_paths,
+                            *_established_fits(observation_directory / "lights", current_outcomes),
+                        )
+                    ),
+                    key=lambda path: path.name.casefold(),
+                )
+            )
+        stack_paths = _established_fits(observation_directory / "seestar_stacked", current_outcomes)
     if not light_paths and not stack_paths:
+        if plan.observation_directories is not None:
+            raise ValueError("Observation contains no usable FITS files")
         return None
-    light_inspections = tuple(inspect_fits(path) for path in light_paths)
+    light_inspections = tuple(
+        plan.inspections[path] if path in plan.inspections else inspect_fits(path)
+        for path in light_paths
+    )
     stack_path = stack_paths[0] if stack_paths else None
-    stack_inspection = inspect_fits(stack_path) if stack_path else None
+    stack_inspection = (
+        (
+            plan.inspections[stack_path]
+            if stack_path in plan.inspections
+            else inspect_fits(stack_path)
+        )
+        if stack_path
+        else None
+    )
     evidence = (*light_inspections, *((stack_inspection,) if stack_inspection else ()))
     first_light = _minimum(item.captured_at for item in light_inspections)
     last_light = _maximum(item.captured_at for item in light_inspections)
@@ -327,13 +371,12 @@ def _has_current_collision(
 
 
 def _fits_target(inspections) -> str | None:
-    """Return the planner-compatible deterministic target from all FITS evidence."""
-    unique: dict[str, str] = {}
+    """Return the first usable target from ordered light-before-stack evidence."""
     for inspection in inspections:
         value = inspection.object_name
         if value is not None and value.strip():
-            unique.setdefault(value.strip().casefold(), value)
-    return unique[min(unique)] if unique else None
+            return value
+    return None
 
 
 def _established_fits(

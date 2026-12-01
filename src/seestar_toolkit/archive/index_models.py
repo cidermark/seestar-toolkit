@@ -23,3 +23,6 @@ class ArchiveIndexResult:
     index_path: Path
     outcome: ArchiveIndexOutcome
     diagnostic: str | None = None
+    observations_indexed: int = 0
+    observations_not_indexed: int = 0
+    published: bool = False

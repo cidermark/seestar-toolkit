@@ -319,6 +319,39 @@ def _target_free_incremental_plan(
     )
 
 
+@pytest.mark.parametrize(
+    "first_target,later_target,expected",
+    [
+        ("Z First Light", "A Later Light", "Z First Light"),
+        (None, "Z Later Light", "Z Later Light"),
+        (" ", None, "Z First Stack"),
+    ],
+)
+def test_historical_target_uses_first_usable_light_then_first_stack(
+    tmp_path: Path, first_target: str | None, later_target: str | None, expected: str
+) -> None:
+    plan, historical_light, current_light = _target_free_incremental_plan(
+        tmp_path, historical_object=first_target
+    )
+    first_light = historical_light.with_name("aFirst.fit")
+    historical_light.rename(first_light)
+    _write_fits(first_light.with_name("BLater.fit"), OBJECT=later_target)
+    stack_directory = first_light.parent.parent.parent / "seestar_stacked"
+    _write_fits(stack_directory / "aStack.fit", OBJECT="Z First Stack")
+    _write_fits(stack_directory / "BStack.fit", OBJECT="A Later Stack")
+
+    result = generate_archive_indexes(
+        plan, _execution(plan, ((current_light, ArchiveFileOutcome.COPIED),))
+    )
+
+    assert result[0].outcome is ArchiveIndexOutcome.CREATED
+    content = result[0].index_path.read_text()
+    assert f"- Target: {expected}\n" in content
+    assert "- Target: Current Target\n" in content
+    assert "- Seestar stack: aStack.fit\n" in content
+    assert "- Target: A Later Stack\n" not in content
+
+
 def test_target_free_incremental_index_recovers_historical_target_by_archive_path(
     tmp_path: Path,
 ) -> None:

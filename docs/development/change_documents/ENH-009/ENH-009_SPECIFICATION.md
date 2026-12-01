@@ -11,7 +11,7 @@
 | Repository | cidermark/seestar-toolkit |
 | Baseline branch | main |
 | Last verified baseline | d13dd95 |
-| Implementation authorised | ENH-009a and ENH-009b; ENH-009b resumption pending amendment review; ENH-009c pending |
+| Implementation authorised | ENH-009a and ENH-009b complete; ENH-009c pending |
 
 ### Related enhancements
 
@@ -531,6 +531,37 @@ Independent validation recorded 184 focused tests passed; the full regression su
 
 No corrective implementation was required after approval of the limitation. ENH-009a formal stage closure evidence is recorded here. At that checkpoint ENH-009b and ENH-009c implementation authorisation and overall ENH-009 formal closure remained pending.
 
+### ENH-009b implementation, independent validation and closure evidence
+
+ENH-009b implementation is **COMPLETE**; its Git commit is pending. The implementation adds `src/seestar_toolkit/archive/index_rebuilding.py` and its tests in `tests/unit/archive/test_index_rebuilding.py`, and updates `archive/__init__.py`, `archive/index_models.py`, `archive/indexing.py` and `tests/unit/archive/test_indexing.py`. The reusable Python interface `rebuild_archive_indexes` supports direct rebuilding without invoking a CLI.
+
+Original independent validation identified two metadata precedence defects: D05a selected a target lexically rather than the first usable light-before-stack value, and D05c could replace an existing hierarchy target with FITS metadata. Corrective implementation addressed both. Targeted independent revalidation passed: `Z Light Target` won over `A Stack Target`; `Home/Archived Target/observation_07` retained `Archived Target` over `Changed FITS Target`. Filename ordering, first usable values, first-stack and historical fallback behaviour were verified. The approved D05d best-effort limitation remains in effect.
+
+The development coordinator reviewed and accepted implementation, corrections and independent validation on **1 December 2026**. The acceptance dispositions are:
+
+| Criterion | Disposition | Evidence |
+|---|---|---|
+| E009-09 | PASS | Historical and current archive structures recognised. |
+| E009-10 | PASS | All 64 supported hierarchy combinations and orderings validated. |
+| E009-11 | PASS | Both observing-night date policies considered. |
+| E009-12 | PASS | Valid explicit hierarchy resolves ambiguity. |
+| E009-13 | PASS | Invalid or unresolved hierarchy leaves indexes unchanged. |
+| E009-14 | PASS | Observation boundaries and numbering preserved. |
+| E009-15 | PASS | Current configuration applies to omitted metadata; hierarchy values take precedence. |
+| E009-16 | PASS | Historical target recovery precedes replacement or removal, subject to approved D05d limitation. |
+| E009-17 | PASS | Applicable indexes regenerated; empty conforming scopes do not receive empty indexes. |
+| E009-18 | PASS | Obsolete indexes removed with replacement dependencies; confirmed empty conforming scopes require no historical evidence. |
+| E009-19 | PASS | Replacement and incomplete discovery failures preserve affected indexes. |
+| E009-20 | PASS | Identical regenerated indexes remain unchanged. |
+| E009-21 | PASS | Independent indexes continue after filesystem failures. |
+| E009-22 | PASS | Root containment and symbolic link safeguards verified. |
+| E009-23 | PASS | Master index, non-index contents and non-conforming structures preserved. |
+| E009-24 | PASS | Rebuilding is directly reusable for future ENH-008 integration. |
+
+Revision 4 D08 compliance was validated, including the M 42, M 31 and Personal example, observation-free conforming scopes, non-conforming structures, root indexes, incomplete discovery, damaged observations and replacement dependencies. ENH-009a normal archive regression compatibility was retained.
+
+Final targeted independent revalidation recorded **291 focused tests passed**, **1050 full-suite tests passed** with two established duplicate-ZIP fixture warnings, independent diagnostics passed, Ruff passed, formatting passed for 52 files, and `git diff --check` passed. Earlier accepted independent evidence remains applicable to unchanged functionality. ENH-009c is **NOT STARTED**; overall ENH-009 remains open.
+
 ## 11. Repository and change control
 
 The last verified repository baseline is main at d13dd95.
@@ -543,7 +574,7 @@ Create a dedicated ENH-009 feature branch before implementation, in accordance w
 
 Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
 
-No Git operation is authorised by this specification. ENH-009a and ENH-009b implementation were separately authorised; ENH-009b resumption is pending review of this amendment, and ENH-009c remains unauthorised.
+No Git operation is authorised by this specification. ENH-009a and ENH-009b implementation were separately authorised and completed; ENH-009c remains unauthorised and not started.
 
 ## 12. Formal closure criteria
 
@@ -572,8 +603,10 @@ ENH-009 may be formally completed only when:
 | ENH-009a formal stage closure | Evidence recorded |
 | ENH-009a Git commit | PENDING |
 | D08 hierarchy-conformity clarification | APPROVED — 1 December 2026; empty-scope recognition blocker resolved |
-| ENH-009b implementation authorisation | Previously GRANTED; implementation resumption pending amendment review |
-| ENH-009c implementation authorisation | PENDING |
+| ENH-009b implementation authorisation | GRANTED; implementation COMPLETE |
+| ENH-009b independent validation and formal closure | ACCEPTED — 1 December 2026; COMPLETE |
+| ENH-009b Git commit | PENDING |
+| ENH-009c implementation authorisation | PENDING; NOT STARTED |
 | Overall ENH-009 formal closure | PENDING |
 
 End of specification.

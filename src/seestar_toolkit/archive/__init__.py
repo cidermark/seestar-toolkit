@@ -30,6 +30,7 @@ from .execution_models import (
     SourceAction,
 )
 from .index_models import ArchiveIndexOutcome, ArchiveIndexResult
+from .index_rebuilding import IndexRebuildFailure, IndexRebuildResult, rebuild_archive_indexes
 from .indexing import generate_archive_indexes, planned_index_paths
 from .light_tiff import (
     LightTiffCollisionDecider,
@@ -104,6 +105,9 @@ __all__ = [
     "ArchivedLightInference",
     "ArchiveIndexOutcome",
     "ArchiveIndexResult",
+    "IndexRebuildFailure",
+    "IndexRebuildResult",
+    "rebuild_archive_indexes",
     "ArchiveFileExecutionResult",
     "ArchiveFileOutcome",
     "ArchivePlan",
