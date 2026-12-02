@@ -7,7 +7,7 @@
 | Enhancement | ENH-009 |
 | Title | Standalone Archive Index Rebuilding |
 | Revision | 4 |
-| Status | SPECIFICATION — APPROVED |
+| Status | COMPLETE — coordinator accepted 2 December 2026; final closure documentation commit and publication pending |
 | Repository | cidermark/seestar-toolkit |
 | Baseline branch | main |
 | Last verified baseline | d13dd95 |
@@ -598,6 +598,17 @@ The approved D05d best-effort historical target recovery limitation remains in e
 
 Overall development acceptance is complete. The overall closure documentation commit, integration into main, push to origin, remote CI verification, and final integration and CI evidence recording remain pending. The enhancement is not finally complete until the remaining formal closure requirements are satisfied. Earlier stage records retain the status known at their respective checkpoints; the stage commit references above supersede their historical pending statements.
 
+
+### Final integration, remote CI and enhancement closure
+
+On **2 December 2026**, `main` was fast-forwarded from `d13dd95` to `fa043f3dc6f77df4b6cd005ec339e7126839b449`, preserving all seven feature branch commits. The integration changed 14 files with 2,503 insertions and 110 deletions, had no merge conflicts, passed the post-merge whitespace check, and was successfully pushed to `origin/main`.
+
+The **Distribution validation** workflow, [run 46888842129](https://github.com/cidermark/seestar-toolkit/actions/runs/46888842129), was triggered by a push to `main` and validated `fa043f3dc6f77df4b6cd005ec339e7126839b449`. In the initial attempt Python 3.11 passed; Python 3.12, 3.13 and 3.14 were cancelled without executing steps. The precise cancellation cause is unconfirmed. Unsuccessful jobs were rerun without repository changes. Attempt 2 completed successfully; the final workflow conclusion was **success**, with Python 3.11, 3.12, 3.13 and 3.14 all successful on macOS arm64.
+
+The coordinator accepted overall development, integration and remote CI on **2 December 2026**. All three development stages are complete; all 33 acceptance criteria are PASS; independent validation is complete; the final local regression suite passed 1,144 tests; and documentation and CHANGELOG are complete. All formal closure requirements in section 12 are satisfied. **ENH-009 is COMPLETE**, with the final closure documentation commit and publication pending. Feature branch cleanup and the Enhancement Inventory update remain outstanding administrative activities.
+
+The earlier overall development acceptance record describes its checkpoint; its then-pending integration and CI statements are superseded by the evidence above. The approved D05d best-effort limitation, dry-run write-time limitation, and accepted pre-existing formatting failures remain unchanged.
+
 ## 11. Repository and change control
 
 The last verified repository baseline is main at d13dd95.
@@ -610,7 +621,7 @@ Create a dedicated ENH-009 feature branch before implementation, in accordance w
 
 Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
 
-No Git operation is authorised by this specification. ENH-009a, ENH-009b and ENH-009c were separately authorised, completed and committed. Overall development acceptance is complete; final enhancement closure remains pending the activities recorded below.
+No Git operation is authorised by this specification. ENH-009a, ENH-009b and ENH-009c were separately authorised, completed and committed. Overall development acceptance, integration and remote CI were accepted; final closure documentation commit and publication remain pending.
 
 ## 12. Formal closure criteria
 
@@ -646,11 +657,14 @@ ENH-009 may be formally completed only when:
 | ENH-009c independent validation and formal closure | ACCEPTED — 2 December 2026; COMPLETE |
 | ENH-009c Git commit | COMPLETE — `aeffe21` |
 | Overall development acceptance | COMPLETE — 2 December 2026 |
-| Overall closure documentation commit | PENDING |
-| Integration into main | PENDING |
-| Push to origin | PENDING |
-| Remote CI verification | PENDING |
-| Final integration and CI evidence recording | PENDING |
-| Overall ENH-009 formal closure | PENDING |
+| Overall closure documentation commit | COMPLETE — `fa043f3` |
+| Integration into main | COMPLETE — `fa043f3`, 2 December 2026 |
+| Push to origin | COMPLETE — `fa043f3` |
+| Remote CI verification | COMPLETE — run `46888842129`, attempt 2 success |
+| Final integration and CI evidence recording | COMPLETE — recorded above |
+| Overall ENH-009 formal closure | COMPLETE — accepted 2 December 2026 |
+| Final closure documentation commit and publication | PENDING |
+| Feature branch cleanup | PENDING |
+| Enhancement Inventory update | PENDING |
 
 End of specification.
