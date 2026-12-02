@@ -46,6 +46,7 @@ class IndexRebuildFailure:
 
     path: Path
     reason: str
+    filesystem: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +61,12 @@ class IndexRebuildResult:
     indexes: tuple[ArchiveIndexResult, ...] = ()
     removed_indexes: tuple[Path, ...] = ()
     failures: tuple[IndexRebuildFailure, ...] = ()
+    dry_run: bool = False
+
+    @property
+    def filesystem_failures(self) -> int:
+        """Number of reported failures caused by filesystem operations."""
+        return sum(failure.filesystem for failure in self.failures)
 
 
 @dataclass(slots=True)
@@ -75,6 +82,7 @@ def rebuild_archive_indexes(
     *,
     hierarchy_template: str | None = None,
     config: ArchiveConfig | None = None,
+    dry_run: bool = False,
 ) -> IndexRebuildResult:
     """Identify an existing archive and rebuild its indexes using current settings.
 
@@ -83,28 +91,40 @@ def rebuild_archive_indexes(
     default to built-in values; callers may supply a loaded ``ArchiveConfig``.
     Failures are returned with paths, and independent first-level scopes continue.
     No observations or non-index files are modified, and links are ignored.
+    With ``dry_run``, render and compare normally but only propose publication
+    and removal. No write probes are made; write-time failures cannot be predicted.
     """
     root = Path(archive_root).absolute()
     settings = config if config is not None else ArchiveConfig()
     inventory = None
+    read_failures = []
     try:
         if ".." in root.parts or any(p.is_symlink() for p in (root, *root.parents)):
             raise ValueError("Archive root must not traverse symbolic links or '..'")
         if not root.is_dir():
             raise ValueError("Archive root is not an existing directory")
         inventory = _discover(root)
-        inspections, errors, evidence, selected, files = _inspect_observations(inventory)
+        inspections, errors, evidence, selected, files, read_failures = _inspect_observations(
+            inventory
+        )
         tokens, observations = _identify(root, inventory, evidence, hierarchy_template)
     except (OSError, ValueError, ArchivePlanningConfigurationError) as error:
         discovery_failures = tuple(inventory.failures) if inventory is not None else ()
         return IndexRebuildResult(
             root,
             None,
-            failures=(*discovery_failures, IndexRebuildFailure(root, str(error))),
+            observations_discovered=len(inventory.observations) if inventory is not None else 0,
+            observations_not_indexed=len(inventory.observations) if inventory is not None else 0,
+            failures=(
+                *discovery_failures,
+                *read_failures,
+                IndexRebuildFailure(root, str(error), isinstance(error, OSError)),
+            ),
+            dry_run=dry_run,
         )
 
     template = "/".join("{" + token + "}" for token in tokens)
-    failures = list(inventory.failures)
+    failures = [*inventory.failures, *read_failures]
     conforming = {
         path for path in inventory.directories if _conforms(path.relative_to(root).parts, tokens)
     }
@@ -145,14 +165,19 @@ def rebuild_archive_indexes(
                 observation_errors=errors,
                 inspections=inspections,
                 observation_files=files,
+                dry_run=dry_run,
             )
         )
         results.extend(generated)
         for result in generated:
-            if result.published:
+            if result.published or (dry_run and result.content_outcome is not None):
                 published.add(first)
             if result.diagnostic:
-                failures.append(IndexRebuildFailure(result.index_path, result.diagnostic))
+                failures.append(
+                    IndexRebuildFailure(
+                        result.index_path, result.diagnostic, result.filesystem_failure
+                    )
+                )
 
     removed = []
     for index in sorted(inventory.indexes):
@@ -172,20 +197,22 @@ def rebuild_archive_indexes(
             _require_safe_path(root, index)
             if any(p.is_symlink() for p in (index, *index.parents)):
                 continue
-            index.unlink()
+            if not dry_run:
+                index.unlink()
             removed.append(index)
         except OSError as error:
-            failures.append(IndexRebuildFailure(index, f"Index removal failed: {error}"))
+            failures.append(IndexRebuildFailure(index, f"Index removal failed: {error}", True))
 
     return IndexRebuildResult(
         root,
         template,
         len(observations),
         sum(r.observations_indexed for r in results),
-        sum(r.observations_not_indexed for r in results),
+        len(observations) - sum(r.observations_indexed for r in results),
         tuple(results),
         tuple(removed),
         tuple(failures),
+        dry_run,
     )
 
 
@@ -222,7 +249,9 @@ def _discover(root: Path) -> _Inventory:
                         inventory.directories.append(child)
                         visit(child, depth + 1)
         except OSError as error:
-            inventory.failures.append(IndexRebuildFailure(directory, f"Discovery failed: {error}"))
+            inventory.failures.append(
+                IndexRebuildFailure(directory, f"Discovery failed: {error}", True)
+            )
 
     visit(root, 0)
     return inventory
@@ -230,6 +259,7 @@ def _discover(root: Path) -> _Inventory:
 
 def _inspect_observations(inventory):
     inspections, errors, evidence, selected, files = {}, {}, {}, {}, {}
+    read_failures = []
     for observation in inventory.observations:
         found = []
         primary = []
@@ -255,15 +285,22 @@ def _inspect_observations(inventory):
                         primary.append(inspections[path])
                 except (FitsError, OSError, ValueError) as error:
                     errors[observation] = f"Cannot inspect {path.name}: {error}"
+                    # The FITS reader wraps OS errors. Astropy also uses OSError
+                    # for malformed FITS, without an errno; those are data failures.
+                    cause = error.__cause__
+                    if isinstance(error, OSError) or (
+                        isinstance(cause, OSError) and cause.errno is not None
+                    ):
+                        read_failures.append(IndexRebuildFailure(path, str(error), True))
             if not lights and not stacks:
                 errors[observation] = "Observation contains no usable FITS files"
         except OSError as error:
             # Incomplete enumeration is distinct from an identifiable damaged FITS.
             errors[observation] = f"Observation discovery failed: {error}"
-            inventory.failures.append(IndexRebuildFailure(observation, errors[observation]))
+            inventory.failures.append(IndexRebuildFailure(observation, errors[observation], True))
         evidence[observation] = tuple(found)
         selected[observation] = tuple(primary)
-    return inspections, errors, evidence, selected, files
+    return inspections, errors, evidence, selected, files, read_failures
 
 
 def _conforms(parts: tuple[str, ...], tokens: tuple[str, ...]) -> bool:

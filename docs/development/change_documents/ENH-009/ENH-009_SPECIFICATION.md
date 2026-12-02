@@ -11,7 +11,7 @@
 | Repository | cidermark/seestar-toolkit |
 | Baseline branch | main |
 | Last verified baseline | d13dd95 |
-| Implementation authorised | ENH-009a and ENH-009b complete; ENH-009c pending |
+| Implementation authorised | ENH-009a, ENH-009b and ENH-009c complete; ENH-009c Git commit pending |
 
 ### Related enhancements
 
@@ -562,6 +562,31 @@ Revision 4 D08 compliance was validated, including the M 42, M 31 and Personal e
 
 Final targeted independent revalidation recorded **291 focused tests passed**, **1050 full-suite tests passed** with two established duplicate-ZIP fixture warnings, independent diagnostics passed, Ruff passed, formatting passed for 52 files, and `git diff --check` passed. Earlier accepted independent evidence remains applicable to unchanged functionality. ENH-009c is **NOT STARTED**; overall ENH-009 remains open.
 
+
+### ENH-009c implementation, independent validation and closure evidence
+
+The development coordinator accepted ENH-009c implementation and independent validation on **2 December 2026**. ENH-009c is **COMPLETE**; its Git commit is pending. The command `seestar-toolkit index rebuild ARCHIVE_ROOT` supports `--hierarchy`, `--dry-run`, `--config` and the existing global `--verbose` option. It uses the existing configuration loader and shared rebuilding and index rendering functionality. Standard reporting provides observation and index totals, removal and filesystem failure counts, and path-specific diagnostics; verbose reporting adds index-level actions. Exit codes are 0 for success, 1 for operational failures, and the established argument parsing code 2 for invalid usage.
+
+Dry-run shares discovery, hierarchy identification, metadata resolution, rendering and comparison with rebuilding, and assesses removal without modifying files. It cannot predict failures arising only during actual filesystem writes or removals. The approved D05d best-effort historical target recovery limitation remains in effect. README, the new user guide `docs/user/INDEX_REBUILDING.md`, and the development CHANGELOG document the user-facing changes; frozen historical documentation editions remain preserved.
+
+| Criterion | Disposition | Evidence |
+|---|---|---|
+| E009-25 | PASS | Command syntax, options, hierarchy and configuration verified. |
+| E009-26 | PASS | Operation totals and path-specific failure details verified, including mixed observations. |
+| E009-27 | PASS | Verbose index actions and removals verified. |
+| E009-28 | PASS | Shared dry-run processing, predictions and filesystem preservation verified. |
+| E009-29 | PASS | Successful actual and dry-run operations returned 0. |
+| E009-30 | PASS | Observation, index and filesystem failures returned 1; parsing errors returned 2. |
+| E009-31 | PASS | Repeated rebuilding preserved index contents and modification times. |
+| E009-32 | PASS | User documentation and CHANGELOG reviewed. |
+| E009-33 | PASS | Full regression, Ruff lint, applicable formatting and whitespace checks passed; coordinator accepted the pre-existing formatting result below. |
+
+Implementation focused tests passed **416**; independent focused tests passed **285**; the full regression suite passed **1,144** with two established duplicate-ZIP fixture warnings. Independent diagnostic checks passed, including mixed successes and failures, dry-run predictions, obsolete index dependencies, observation-free conforming scopes and preservation of nonconforming scopes. Ruff lint, applicable formatting checks and whitespace checks passed. All 273 baseline file content hashes were unchanged during independent validation.
+
+An additional repository-wide Ruff formatting check reported **16 pre-existing formatting failures**; all affected files were verified byte-identical to HEAD. All changed and new Python files passed formatting checks. No formatting corrections were authorised. The coordinator accepted E009-33 as **PASS** on 2 December 2026.
+
+Overall ENH-009 formal closure, integration and remote CI verification remain pending.
+
 ## 11. Repository and change control
 
 The last verified repository baseline is main at d13dd95.
@@ -574,7 +599,7 @@ Create a dedicated ENH-009 feature branch before implementation, in accordance w
 
 Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
 
-No Git operation is authorised by this specification. ENH-009a and ENH-009b implementation were separately authorised and completed; ENH-009c remains unauthorised and not started.
+No Git operation is authorised by this specification. ENH-009a, ENH-009b and ENH-009c were separately authorised and completed. ENH-009c Git commit, overall ENH-009 formal closure, integration and remote CI verification remain pending.
 
 ## 12. Formal closure criteria
 
@@ -606,7 +631,10 @@ ENH-009 may be formally completed only when:
 | ENH-009b implementation authorisation | GRANTED; implementation COMPLETE |
 | ENH-009b independent validation and formal closure | ACCEPTED — 1 December 2026; COMPLETE |
 | ENH-009b Git commit | PENDING |
-| ENH-009c implementation authorisation | PENDING; NOT STARTED |
+| ENH-009c implementation authorisation | GRANTED; implementation COMPLETE |
+| ENH-009c independent validation and formal closure | ACCEPTED — 2 December 2026; COMPLETE |
+| ENH-009c Git commit | PENDING |
+| ENH-009 integration and remote CI verification | PENDING |
 | Overall ENH-009 formal closure | PENDING |
 
 End of specification.

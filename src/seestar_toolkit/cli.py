@@ -34,6 +34,7 @@ from seestar_toolkit.archive import (
     plan_seestar_archive,
     planned_index_paths,
     prepare_seestar_archive,
+    rebuild_archive_indexes,
     resolve_archive_batch_input,
 )
 from seestar_toolkit.archive.orchestration import _reconcile_incremental_observations
@@ -70,6 +71,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(dest="command")
+
+    index_parser = subparsers.add_parser("index", help="Manage derived archive indexes.")
+    index_commands = index_parser.add_subparsers(dest="index_command", required=True)
+    rebuild_parser = index_commands.add_parser(
+        "rebuild",
+        help="Rebuild indexes in an existing archive without changing observations.",
+        description="Identify or validate the existing hierarchy and rebuild first-level indexes. "
+        "Exit: 0 success, 1 operational failure, 2 invalid arguments.",
+    )
+    rebuild_parser.add_argument("archive_root", metavar="ARCHIVE_ROOT", type=Path)
+    rebuild_parser.add_argument(
+        "--dry-run", action="store_true", help="Render and compare proposed indexes without writes."
+    )
+    rebuild_parser.add_argument(
+        "--hierarchy",
+        help="Explicit existing hierarchy to validate; otherwise identify automatically. "
+        "Use unique components from {target}, {location}, {session_end_date}, {telescope}.",
+    )
+    rebuild_parser.add_argument(
+        "--config", type=Path, metavar="PATH", help="Explicit archive TOML configuration."
+    )
 
     report_parser = subparsers.add_parser(
         "header-report",
@@ -289,6 +311,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         _validate_config_arguments(parser, args)
         return _run_config(args)
     configure_logging(args.verbose)
+
+    if args.command == "index":
+        return _run_index_rebuild(args)
 
     if args.command is None:
         parser.print_help()
@@ -656,6 +681,56 @@ def _run_location_config(args: argparse.Namespace, document) -> int:
     persist_config_edit(edit)
     print(f"Saved {edit.setting}" if edit.proposed.value is not None else f"Removed {edit.setting}")
     return 0
+
+
+def _run_index_rebuild(args: argparse.Namespace) -> int:
+    try:
+        config = load_archive_config(args.config)
+        result = rebuild_archive_indexes(
+            args.archive_root,
+            hierarchy_template=args.hierarchy,
+            config=config,
+            dry_run=args.dry_run,
+        )
+    except ArchiveConfigError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    if result.dry_run:
+        print("Dry-run: proposed outcomes; no files written or removed.")
+        print("Write-time filesystem failures can only be detected during an actual rebuild.")
+    print(f"Archive root: {result.archive_root}")
+    mode = "explicitly validated" if args.hierarchy is not None else "identified"
+    print(f"Hierarchy ({mode}): {result.hierarchy_template or 'unresolved'}")
+    qualifier = " (proposed)" if result.dry_run else ""
+    print(f"Observations discovered: {result.observations_discovered}")
+    print(f"Observations indexed{qualifier}: {result.observations_indexed}")
+    print(f"Observations not indexed{qualifier}: {result.observations_not_indexed}")
+    for outcome in (
+        ArchiveIndexOutcome.CREATED,
+        ArchiveIndexOutcome.UPDATED,
+        ArchiveIndexOutcome.UNCHANGED,
+    ):
+        count = sum(item.content_outcome is outcome for item in result.indexes)
+        print(f"Indexes {outcome.name.lower()}{qualifier}: {count}")
+    print(f"Obsolete indexes removed{qualifier}: {len(result.removed_indexes)}")
+    print(f"Filesystem failures: {result.filesystem_failures}")
+    if args.verbose:
+        for item in result.indexes:
+            outcome = item.content_outcome or item.outcome
+            action = outcome.name.lower()
+            if result.dry_run:
+                action = {
+                    ArchiveIndexOutcome.CREATED: "would create",
+                    ArchiveIndexOutcome.UPDATED: "would update",
+                    ArchiveIndexOutcome.UNCHANGED: "would leave unchanged",
+                    ArchiveIndexOutcome.FAILED: "failed assessment",
+                }[outcome]
+            print(f"  {action}: {item.index_path}")
+        for path in result.removed_indexes:
+            print(f"  {'would remove' if result.dry_run else 'removed'}: {path}")
+    for failure in result.failures:
+        print(f"Error: {failure.path}: {failure.reason}", file=sys.stderr)
+    return 1 if result.failures or result.observations_not_indexed else 0
 
 
 def _run_archive(args: argparse.Namespace) -> int:

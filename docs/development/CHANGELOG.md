@@ -1,5 +1,33 @@
 # Seestar Toolkit — Development Changelog
 
+## Unreleased ENH-009 — Standalone archive index rebuilding
+
+ENH-009a (`04ec655`) and ENH-009b (`8de264d`) provide shared Markdown index
+generation and standalone rebuilding. ENH-009c implementation adds
+`seestar-toolkit index rebuild ARCHIVE_ROOT`, `--dry-run`, validated `--hierarchy`,
+existing configuration loading (`--config`), and global `--verbose` index detail.
+Standard reporting includes observation and index totals, removal totals,
+filesystem failures and path-specific diagnostics. Exit codes are 0 for success,
+1 for operational failures (including detectable dry-run failures), and 2 for
+argument errors. ENH-009c remains subject to coordinator review and formal closure.
+
+All index consumers use first-hierarchy-level `INDEX.md` placement and shared
+formatting. Standalone rebuilding recognises historical/current observations,
+identifies the existing hierarchy, applies current configuration to omitted
+metadata, and preserves hierarchy values. Observation failures are isolated and
+recorded. Historical target recovery retains the approved best-effort limitation.
+Rebuilding safely replaces changed indexes, leaves identical content unchanged,
+and removes obsolete indexes in conforming scopes after replacement dependencies
+are satisfied, including indexes in confirmed observation-free scopes without
+replacement. Normal archiving does not perform obsolete index cleanup.
+
+Dry-run shares discovery, metadata resolution, rendering, comparison and cleanup
+assessment without filesystem mutations. Write-time failures remain detectable
+only during actual operations. FITS/TIFF data, directories, nonconforming
+structures, symbolic links and `MASTER_INDEX.md` remain protected. User-facing
+instructions are in `docs/user/INDEX_REBUILDING.md` and linked from README.md;
+the frozen ENH-007 guide/PDF editions are retained. No version or release change.
+
 ## Purpose and conventions
 
 This is the development history of the Seestar Toolkit repository, **not** a list of features necessarily available in the published v1.1.0 package. Significant commits are presented newest first. The **Work summary** column paraphrases the work and is not necessarily the exact Git commit subject.

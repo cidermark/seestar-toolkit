@@ -28,6 +28,22 @@ components chosen from `{target}`, `{location}`, `{session_end_date}` and
 `{telescope}`, in any order. Existing archives and saved configuration are not
 automatically migrated.
 
+The ENH-009 development workflow adds standalone index rebuilding:
+
+```bash
+seestar-toolkit index rebuild /path/to/archive --dry-run
+seestar-toolkit index rebuild /path/to/archive
+seestar-toolkit --verbose index rebuild /path/to/archive
+```
+
+Indexes now live at the first hierarchy level, regardless of which token comes
+first. Rebuilding identifies the existing hierarchy, regenerates applicable
+`INDEX.md` files and removes obsolete indexes in conforming scopes, including
+observation-free scopes. See [Rebuilding archive indexes](docs/user/INDEX_REBUILDING.md)
+for hierarchy overrides, configuration, reporting and exit codes. This unreleased
+guide supersedes index descriptions in the frozen ENH-007 guide/PDF editions;
+the published package version remains 1.1.0.
+
 In the ENH-003 development workflow, individual light FITS remain in
 `fits_images/lights/` without automatic TIFF conversion. The explicit,
 invocation-only `archive --convert-lights` option can create or verify their

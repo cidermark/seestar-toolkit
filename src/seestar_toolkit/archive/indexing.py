@@ -60,6 +60,7 @@ class IndexGenerationRequest:
     observation_errors: dict[Path, str] = field(default_factory=dict)
     inspections: dict[Path, FitsInspection] = field(default_factory=dict)
     observation_files: dict[Path, tuple[Path, ...]] = field(default_factory=dict)
+    dry_run: bool = False
 
 
 class _HistoricalTargetLookup:
@@ -168,12 +169,17 @@ def generate_indexes(request: IndexGenerationRequest) -> tuple[ArchiveIndexResul
                 heading=heading,
                 failures=failures,
             )
-            published = _write_index(request.archive_root, index_path, rendered)
+            published = (
+                _write_index(request.archive_root, index_path, rendered, dry_run=True)
+                if request.dry_run
+                else _write_index(request.archive_root, index_path, rendered)
+            )
             published = replace(
                 published,
                 observations_indexed=len(records),
                 observations_not_indexed=len(failures),
-                published=True,
+                published=not request.dry_run,
+                content_outcome=published.outcome,
             )
             if failures:
                 published = replace(
@@ -189,6 +195,7 @@ def generate_indexes(request: IndexGenerationRequest) -> tuple[ArchiveIndexResul
                     index_path=index_path,
                     outcome=ArchiveIndexOutcome.FAILED,
                     diagnostic=f"Index generation failed: {error}",
+                    filesystem_failure=isinstance(error, OSError),
                 )
             )
     return tuple(results)
@@ -449,7 +456,9 @@ def _render(
     return "\n".join(lines)
 
 
-def _write_index(archive_root: Path, index_path: Path, content: str) -> ArchiveIndexResult:
+def _write_index(
+    archive_root: Path, index_path: Path, content: str, *, dry_run: bool = False
+) -> ArchiveIndexResult:
     _require_safe_path(archive_root, index_path)
     if index_path.is_symlink():
         raise OSError(f"Index path must not be a symlink: {index_path}")
@@ -458,6 +467,9 @@ def _write_index(archive_root: Path, index_path: Path, content: str) -> ArchiveI
         return ArchiveIndexResult(index_path, ArchiveIndexOutcome.UNCHANGED)
     if not index_path.parent.is_dir():
         raise OSError(f"Index target directory does not exist: {index_path.parent}")
+    outcome = ArchiveIndexOutcome.CREATED if previous is None else ArchiveIndexOutcome.UPDATED
+    if dry_run:
+        return ArchiveIndexResult(index_path, outcome)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".INDEX.md.", suffix=".tmp", dir=index_path.parent
     )
@@ -471,7 +483,6 @@ def _write_index(archive_root: Path, index_path: Path, content: str) -> ArchiveI
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
-    outcome = ArchiveIndexOutcome.CREATED if previous is None else ArchiveIndexOutcome.UPDATED
     return ArchiveIndexResult(index_path, outcome)
 
 

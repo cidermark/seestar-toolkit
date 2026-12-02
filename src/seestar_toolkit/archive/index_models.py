@@ -26,3 +26,5 @@ class ArchiveIndexResult:
     observations_indexed: int = 0
     observations_not_indexed: int = 0
     published: bool = False
+    content_outcome: ArchiveIndexOutcome | None = None
+    filesystem_failure: bool = False
