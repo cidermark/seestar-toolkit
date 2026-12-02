@@ -11,7 +11,7 @@
 | Repository | cidermark/seestar-toolkit |
 | Baseline branch | main |
 | Last verified baseline | d13dd95 |
-| Implementation authorised | ENH-009a, ENH-009b and ENH-009c complete; ENH-009c Git commit pending |
+| Implementation authorised | ENH-009a, ENH-009b and ENH-009c complete and committed; overall development acceptance complete |
 
 ### Related enhancements
 
@@ -587,6 +587,17 @@ An additional repository-wide Ruff formatting check reported **16 pre-existing f
 
 Overall ENH-009 formal closure, integration and remote CI verification remain pending.
 
+
+### Overall ENH-009 development acceptance
+
+The coordinator accepted overall ENH-009 development on **2 December 2026**. All three stages are complete, independently validated and committed: ENH-009a at `04ec655`, ENH-009b at `8de264d`, and ENH-009c at `aeffe21`. All acceptance criteria **E009-01 through E009-33 are accepted as PASS**, as recorded in the stage evidence above. All 64 supported hierarchy arrangements were validated.
+
+The final regression suite passed **1,144 tests**, with two established duplicate-ZIP fixture warnings. All applicable code quality checks passed. User documentation and the development CHANGELOG were updated. The additional repository-wide Ruff formatting check identified 16 pre-existing failures, verified unchanged from HEAD and accepted as outside ENH-009 scope.
+
+The approved D05d best-effort historical target recovery limitation remains in effect: a failed observation followed by index replacement can lose target information present only in the previous index. Dry-run cannot predict failures that arise only during actual filesystem writes or removals.
+
+Overall development acceptance is complete. The overall closure documentation commit, integration into main, push to origin, remote CI verification, and final integration and CI evidence recording remain pending. The enhancement is not finally complete until the remaining formal closure requirements are satisfied. Earlier stage records retain the status known at their respective checkpoints; the stage commit references above supersede their historical pending statements.
+
 ## 11. Repository and change control
 
 The last verified repository baseline is main at d13dd95.
@@ -599,7 +610,7 @@ Create a dedicated ENH-009 feature branch before implementation, in accordance w
 
 Implementation, validation, Git operations, formal closure, integration and remote CI verification shall remain distinct activities.
 
-No Git operation is authorised by this specification. ENH-009a, ENH-009b and ENH-009c were separately authorised and completed. ENH-009c Git commit, overall ENH-009 formal closure, integration and remote CI verification remain pending.
+No Git operation is authorised by this specification. ENH-009a, ENH-009b and ENH-009c were separately authorised, completed and committed. Overall development acceptance is complete; final enhancement closure remains pending the activities recorded below.
 
 ## 12. Formal closure criteria
 
@@ -626,15 +637,20 @@ ENH-009 may be formally completed only when:
 | ENH-009a independent validation | REVIEWED |
 | Historical recovery limitation | APPROVED — 27 November 2026 |
 | ENH-009a formal stage closure | Evidence recorded |
-| ENH-009a Git commit | PENDING |
+| ENH-009a Git commit | COMPLETE — `04ec655` |
 | D08 hierarchy-conformity clarification | APPROVED — 1 December 2026; empty-scope recognition blocker resolved |
 | ENH-009b implementation authorisation | GRANTED; implementation COMPLETE |
 | ENH-009b independent validation and formal closure | ACCEPTED — 1 December 2026; COMPLETE |
-| ENH-009b Git commit | PENDING |
+| ENH-009b Git commit | COMPLETE — `8de264d` |
 | ENH-009c implementation authorisation | GRANTED; implementation COMPLETE |
 | ENH-009c independent validation and formal closure | ACCEPTED — 2 December 2026; COMPLETE |
-| ENH-009c Git commit | PENDING |
-| ENH-009 integration and remote CI verification | PENDING |
+| ENH-009c Git commit | COMPLETE — `aeffe21` |
+| Overall development acceptance | COMPLETE — 2 December 2026 |
+| Overall closure documentation commit | PENDING |
+| Integration into main | PENDING |
+| Push to origin | PENDING |
+| Remote CI verification | PENDING |
+| Final integration and CI evidence recording | PENDING |
 | Overall ENH-009 formal closure | PENDING |
 
 End of specification.
