@@ -5,13 +5,13 @@
 | Item | Value |
 |---|---|
 | Enhancement | ENH-008 |
-| Revision | 1 |
-| Status | DESIGN APPROVED — IMPLEMENTATION NOT STARTED |
+| Revision | 2 |
+| Status | IN PROGRESS — ENH-008a COMPLETE |
 | Design approval date | 3 December 2026 |
 | Specification | `docs/development/change_documents/ENH-008/ENH-008_SPECIFICATION.md` |
 | Repository | cidermark/seestar-toolkit |
 | Baseline | `main` at `884f3e0`, synchronised with `origin/main` at specification creation |
-| Current authorisation | Specification creation only; no implementation stage authorised |
+| Current authorisation | ENH-008a complete; ENH-008b and ENH-008c require separate authorisation |
 
 The Seestar Toolkit Controlled Change Playbook governs the workflow. ENH-009 provides the existing standalone index rebuilding interface and a precedent for controlled development; it does not change the requirements below.
 
@@ -153,7 +153,7 @@ Perform independent acceptance validation, full regression testing, formal closu
 
 ## 8. Acceptance criteria
 
-All criteria are pending; none is passed. Detailed test scenarios may be developed during authorised implementation stages.
+E008-01–E008-07 are accepted as PASS. All remaining criteria are pending. Detailed test scenarios may be developed during authorised implementation stages.
 
 | ID | Requirement | Stage |
 |---|---|---|
@@ -185,7 +185,24 @@ All criteria are pending; none is passed. Detailed test scenarios may be develop
 
 ## 9. Validation and evidence
 
-Authorised stages shall develop focused automated tests and relevant regression checks for their allocated criteria, including representative failure and recovery cases. Validate all 64 hierarchy arrangements, identity ambiguity, non-destructive planning, content and link preservation, conflict choices, renumbering, interrupted operations, CLI modes and index integration as applicable. Preserve existing tests and Toolkit behaviour. Full regression testing and independent acceptance validation are required for final closure; evidence and limitations shall be recorded and reviewed before the relevant stage or overall closure. No implementation or acceptance validation has yet been performed under ENH-008.
+Authorised stages shall develop focused automated tests and relevant regression checks for their allocated criteria, including representative failure and recovery cases. Validate all 64 hierarchy arrangements, identity ambiguity, non-destructive planning, content and link preservation, conflict choices, renumbering, interrupted operations, CLI modes and index integration as applicable. Preserve existing tests and Toolkit behaviour. Full regression testing and independent acceptance validation are required for final closure; evidence and limitations shall be recorded and reviewed before the relevant stage or overall closure.
+
+### ENH-008a implementation, independent validation and closure evidence
+
+The development coordinator formally accepted and closed ENH-008a on **4 December 2026**. E008-01, E008-02, E008-03, E008-04, E008-05, E008-06 and E008-07 are **PASS**. ENH-008 as a whole remains in progress; the implementation and closure-record commit is pending.
+
+Initial implementation recorded 194 focused tests passed and 1,338 full regression tests passed. Initial independent validation recorded 219 passed and two failed. Both independently identified defects were corrected and seven permanent regression tests added. Final results were 201 focused tests, 1,070 selected regression tests and 1,345 full regression tests passed. The original independent validation suite passed 221 tests; 15 additional independent correction checks passed. All 64 supported hierarchy arrangements were validated, including 192 independent hierarchy workflow cases within the 221 independent validation cases, not additional to them. No test failures remain outstanding.
+
+Ruff lint, implementation-file formatting and whitespace checks passed. Non-destructive planning and symbolic-link safety were independently validated. All 279 repository file hashes were preserved during independent revalidation.
+
+#### Resolved findings
+
+- **F008a-01 — Damaged observation boundaries** (E008-01, E008-05): Conservative ancestor-boundary handling protects damaged ordinary and `_copied` observations while retaining explicit, validated disambiguation for legitimate observation-like hierarchy names. The original reproduction, permanent regression tests and additional independent boundary checks passed. **RESOLVED.**
+- **F008a-02 — Inconsistent blocked-placement preview counts** (E008-07): Blocked observations report zero proposed transfers consistently at directory, observation and overall levels while retaining inventory counts and failure diagnostics. The original reproduction, permanent regression tests and additional independent mixed-group checks passed. **RESOLVED.**
+
+#### Limitations and future-stage obligations
+
+Two established duplicate-ZIP fixture warnings remain unchanged. Sixteen pre-existing repository-wide formatting failures remain outside ENH-008 scope. Ambiguous observation-like hierarchy boundaries require explicit, validated disambiguation. Planning results represent filesystem snapshots. ENH-008b must revalidate filesystem state, identities, hashes and path safety before execution; all previously approved ENH-008b execution, reconciliation, recovery and safety requirements remain applicable. No ENH-008a acceptance defects remain outstanding.
 
 ## 10. Formal closure requirements
 
@@ -196,10 +213,13 @@ ENH-008 completion requires all acceptance criteria passed; all implementation s
 | Item | Status |
 |---|---|
 | Design decisions and stage plan | APPROVED — 3 December 2026 |
-| Specification | Revision 1; design approved |
-| ENH-008a, ENH-008b and ENH-008c | NOT STARTED; separate authorisation required |
-| Acceptance criteria E008-01–E008-25 | PENDING |
-| Independent validation and formal closure | PENDING |
+| Specification | Revision 2; design approved |
+| ENH-008a | COMPLETE — formally accepted by the development coordinator on 4 December 2026 |
+| ENH-008b and ENH-008c | NOT STARTED; separate authorisation required |
+| Acceptance criteria E008-01–E008-07 | PASS |
+| Acceptance criteria E008-08–E008-25 | PENDING |
+| ENH-008a implementation and closure-record commit | PENDING |
+| Final independent ENH-008 validation and overall closure | PENDING |
 | Integration and remote CI | PENDING |
 
 No Git operation or implementation stage is authorised by this specification. Record actual stage closure, validation, commit, integration and CI evidence when separately authorised and completed.
