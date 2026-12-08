@@ -31,6 +31,7 @@ from .reorganisation_recognition import (
     recognise_archive,
     recognise_source,
 )
+from .reorganisation_safety import capture_plan_evidence
 
 
 def plan_archive_reorganisation(
@@ -92,7 +93,8 @@ def plan_archive_reorganisation(
             )
         else:
             existing = RecognisedArchive(dest, tokens, (), ())
-        return _plan_observations(plan, archive, existing, tokens, settings)
+        planned = _plan_observations(plan, archive, existing, tokens, settings)
+        return replace(planned, execution_evidence=capture_plan_evidence(planned, settings))
     except (OSError, ValueError, ArchivePlanningConfigurationError) as error:
         return replace(
             plan,

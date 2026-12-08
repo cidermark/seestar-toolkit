@@ -7,6 +7,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
+from .reorganisation_execution_models import PlanExecutionEvidence
+
 
 @dataclass(frozen=True, slots=True)
 class ReorganisationFailure:
@@ -167,6 +169,7 @@ class ReorganisationPlan:
     failures: tuple[ReorganisationFailure, ...] = ()
     existing_observations: tuple[Path, ...] = ()
     destination_observations: tuple[DestinationObservationPreview, ...] = ()
+    execution_evidence: PlanExecutionEvidence | None = None
 
     @property
     def summary(self) -> PreviewCounts:
