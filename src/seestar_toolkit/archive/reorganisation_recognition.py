@@ -27,8 +27,8 @@ from .reorganisation_models import ObservationInventory, ReorganisationFailure
 
 
 def is_observation_name(name: str) -> bool:
-    """Keep copied recognition local until ENH-008c compatibility work."""
-    return _is_observation_name(name.removesuffix("_copied"))
+    """Use the shared archive observation-name rules, including copy markers."""
+    return _is_observation_name(name)
 
 
 @dataclass(frozen=True, slots=True)

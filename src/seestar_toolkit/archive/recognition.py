@@ -125,7 +125,7 @@ def _observation_from_batch_input(path: Path) -> Path:
 
 
 def _is_observation_name(name: str) -> bool:
-    return _OBSERVATION_DIRECTORY.fullmatch(name) is not None
+    return _OBSERVATION_DIRECTORY.fullmatch(name.removesuffix("_copied")) is not None
 
 
 def _require_existing_observation(observation: Path) -> None:

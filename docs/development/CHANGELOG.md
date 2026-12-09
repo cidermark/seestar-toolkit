@@ -1,5 +1,30 @@
 # Seestar Toolkit — Development Changelog
 
+## Unreleased ENH-008 — Existing archive reorganisation
+
+Development implementation adds `seestar-toolkit reorganise SOURCE DESTINATION`
+for complete-observation copy/move between separate archives, with configurable
+hierarchies, chronological numbering, previews, confirmation, observation-scoped
+conflict choices and versioning. It preserves Toolkit and user-created content,
+verifies file contents, supports symbolic links, marks successful source copies
+with `_copied`, and provides persistent recovery discovery, listing and resumption.
+`--yes` does not authorise destructive conflicts, cancelled resumption or reduced
+publication; `--allow-reduced-publication` is a separate explicit authorisation.
+
+Optional `--rebuild-index` and the post-success prompt call ENH-009 directly.
+Indexes use first-hierarchy-level placement; declined, skipped or failed rebuilding
+produces a runnable manual command, with a separate source-index reminder.
+Index failures leave successful reorganisation and recovery cleanup intact.
+Standalone indexing and archive-aware conversion recognise `_copied` observations.
+
+Reorganisation has no whole-operation rollback. Concurrent archive modification
+is unsupported; capability checks are snapshots, external-filesystem compatibility
+is unverified, metadata preservation has mandatory and best-effort limits, and
+ambiguous recovery requires intervention. Reduced publication can expose incomplete
+bytes at the final name. Universal crash consistency/power-loss durability is not
+established. User instructions are in `docs/user/SEESTAR_TOOLKIT_USER_GUIDE.md`.
+Formal ENH-008 acceptance and closure remain pending; no version or release change.
+
 ## Unreleased ENH-009 — Standalone archive index rebuilding
 
 ENH-009a (`04ec655`) and ENH-009b (`8de264d`) provide shared Markdown index

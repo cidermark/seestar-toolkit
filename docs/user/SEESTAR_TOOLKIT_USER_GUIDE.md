@@ -1,13 +1,15 @@
 # Seestar Toolkit User Guide
 
-**Development — ENH-007 (unreleased)**
+**Development — ENH-008 / ENH-009 (unreleased)**
 
-**Document updated:** 2026-11-19
+**Document updated:** 2026-12-09
 
 This development edition includes the unreleased ENH-001 configuration commands,
 ENH-002 observing-night date policy, ENH-003 archive light-TIFF option, and
 ENH-005 FITS privacy commands, ENH-006 archive dry-run reporting, and ENH-007
-optional telescope-aware archive hierarchies. They are not included in the
+optional telescope-aware archive hierarchies. It also documents ENH-008 existing-
+archive reorganisation and ENH-009 standalone index rebuilding. These development
+features are not included in the
 published v1.1.0 wheel. The released installation
 instructions and support boundaries remain as described below. No new release
 number has been assigned.
@@ -68,6 +70,14 @@ number has been assigned.
   - [Moving instead of copying](#moving-instead-of-copying)
   - [A move is not an all-or-nothing transaction](#a-move-is-not-an-all-or-nothing-transaction)
   - [Cross-storage operations](#cross-storage-operations)
+- [Reorganising existing archives](#reorganising-existing-archives)
+  - [Select and preview existing observations](#select-and-preview-existing-observations)
+  - [Copy, move and resolve conflicts](#copy-move-and-resolve-conflicts)
+  - [Configuration and unattended execution](#configuration-and-unattended-execution)
+  - [Publication and metadata safeguards](#publication-and-metadata-safeguards)
+  - [Recover an interrupted reorganisation](#recover-an-interrupted-reorganisation)
+  - [Rebuild destination and source indexes](#rebuild-destination-and-source-indexes)
+  - [Reorganisation reports and limitations](#reorganisation-reports-and-limitations)
 - [Converting FITS images to TIFF](#converting-fits-images-to-tiff)
   - [Convert one image](#convert-one-image)
   - [What happens during conversion?](#what-happens-during-conversion)
@@ -109,6 +119,8 @@ number has been assigned.
   - [`convert`](#convert)
   - [`convert-batch`](#convert-batch)
   - [`archive`](#archive)
+  - [`reorganise`](#reorganise)
+  - [`index rebuild`](#index-rebuild)
   - [`config`](#config)
   - [`header-report`](#header-report)
   - [`pii-scrub`](#pii-scrub)
@@ -206,10 +218,9 @@ original FITS files.
 
 ### Keep a useful record of your archive
 
-As your archive grows, the Toolkit maintains a human-readable index for each
-target when the hierarchy contains `{target}`. A target-free hierarchy instead
-uses one archive-root index with the target and exact relative observation path
-in every record.
+As your archive grows, this development edition maintains a human-readable index
+inside each first hierarchy component. That is usually a target directory with
+the default layout; other hierarchies can put location, date or telescope first.
 
 We'll look at the archive structure and its indexes in more detail later in this
 guide.
@@ -896,10 +907,11 @@ location; it does not copy or move them into the reconstructed archive.
 
 ## Archive indexes
 
-When the hierarchy contains `{target}`, the Toolkit maintains a human-readable
-`INDEX.md` at each concrete target level. Its location follows the target's
-position in the configured hierarchy rather than assuming that targets are
-direct children of the archive root.
+In this development edition, all index consumers place `INDEX.md` directly
+inside each first hierarchy component. With `{target}/{location}/{session_end_date}`,
+that is each target directory. With `{location}/{target}`, it is each location
+directory, even though target is the second component. Indexes are derived
+information; they do not establish observation identity.
 
 For example:
 
@@ -916,20 +928,17 @@ or a backup. Because it can contain information derived from your
 captures---including location and capture information---you should review it
 before sharing it publicly.
 
-When the hierarchy omits `{target}`, the Toolkit maintains one `INDEX.md` at
-the archive root instead. Each record includes the target and the exact relative
-path through its `observation_NN` directory; the Toolkit does not create an
-artificial target directory.
+Older root-level or deeper indexes can be regenerated and safely cleaned up with
+`index rebuild`. A target-free hierarchy does not cause the Toolkit to invent a
+target directory. Historical targets may be recovered from FITS metadata or an
+exact observation-path match in an existing index. This is best effort: missing,
+ambiguous or unreadable evidence can leave observations in an **Observations not
+indexed** section. A failed rebuild can lose historical information that was
+available only in a replaced index, so keep backups of useful older indexes.
 
-For a historical target-free observation that is absent from the current plan,
-the Toolkit normally recovers the target from reliable FITS, reconstruction or
-source evidence. The limited D08 fallback may consult an existing root index
-only when that evidence cannot identify the target and exactly one record
-matches the observation's relative path. It is not a general index parser or
-repair tool. If required recovery is missing, unreadable, malformed, ambiguous
-or inconsistent, publication of the affected root index is aborted, the
-existing archive and index are preserved, and the command exits with status
-`1`; it does not substitute `unknown`.
+See [standalone index rebuilding](INDEX_REBUILDING.md) for the detailed workflow,
+and [destination and source index maintenance](#rebuild-destination-and-source-indexes)
+for reorganisation.
 
 ## When the Toolkit is not sure
 
@@ -1024,7 +1033,9 @@ arbitrary hierarchy depth and ordering do not change inferred TIFF placement.
 
 Changing a saved hierarchy affects later planning only. The Toolkit does not
 rewrite saved configuration, migrate or reorganise an existing archive, or
-rewrite source files solely because of ENH-007.
+rewrite source files solely because of ENH-007. To explicitly copy or move
+existing observations into another archive hierarchy, use
+[reorganise](#reorganising-existing-archives).
 
 Identity recognition is limited to the approved complete S50 and S50 Pro device
 forms. It does not infer a telescope from model text, focal length, gain, focus,
@@ -1707,6 +1718,278 @@ Storage can disappear, become read-only or suffer an I/O error independently of
 the Toolkit. This is another reason a successful dry run cannot guarantee that a
 later filesystem operation will complete.
 
+# Reorganising existing archives
+
+Use `reorganise` to copy or move observations from an existing Toolkit archive
+to a separate archive, optionally changing the hierarchy. It transfers complete
+observations, including your processing folders and finished images. It does not
+reimport captures, reconstruct observation boundaries, convert images, stretch
+data or alter FITS headers.
+
+Keep a backup and inspect a dry run before executing a move. Source and
+destination archive roots must be different and must not contain one another.
+In-place reorganisation within one root is not supported. Each root must have
+one consistent, recognisable hierarchy; ambiguous or mixed structures are
+reported rather than guessed. Unrelated files outside recognised observations
+are not general-purpose input to this command.
+
+## Select and preview existing observations
+
+Select a whole source archive, a hierarchy subdirectory, or one observation:
+
+``` bash
+seestar-toolkit reorganise "/Volumes/Archive A" "/Volumes/Archive B" --dry-run
+
+seestar-toolkit reorganise "/Volumes/Archive A/M 42" "/Volumes/Archive B" \
+  --hierarchy '{location}/{session_end_date}/{target}' --dry-run
+
+seestar-toolkit reorganise \
+  "/Volumes/Archive A/M 42/Home/20260104/observation_01" \
+  "/Volumes/Archive B" --hierarchy '{target}/{location}/{session_end_date}' --dry-run
+```
+
+The source archive root must be unambiguously identifiable from the selection.
+An incorrectly selected parent containing nested archives, a selection inside
+an observation, or missing required metadata can be rejected. Follow the
+path-specific diagnostic rather than rearranging files to force recognition.
+
+The destination hierarchy can contain one to four distinct components selected
+from `{target}`, `{location}`, `{session_end_date}` and `{telescope}`, in any
+order: 64 supported arrangements. Existing hierarchy values are retained where
+available. Components required by the destination hierarchy but absent from the
+source hierarchy are resolved using established metadata and configuration rules.
+Missing required values are failures. Changing saved configuration alone does not
+move existing observations or rewrite capture times.
+
+The preview shows the source scope, destination, copy/move action, proposed
+placements, transfers, identical content, genuine conflicts, renumberings and
+blocked work. `--dry-run` performs planning only: no transfers, recovery records,
+capability probes or index rebuilding. Use global `--verbose` **before**
+`reorganise` for per-item details, including individual identical filenames.
+
+## Copy, move and resolve conflicts
+
+``` bash
+seestar-toolkit reorganise "/Volumes/Archive A" "/Volumes/Archive B" \
+  --source-action copy --hierarchy '{location}/{target}'
+```
+
+Normal interactive execution displays the preview and asks for confirmation.
+Declining leaves both archives unchanged and creates no recovery record.
+Observation boundaries are preserved. Incoming and existing observations within
+each destination hierarchy group are ordered chronologically using established
+capture-time evidence; existing observations may be safely renumbered. Inspect
+these proposed renumberings before confirming.
+
+Copy retains the source and, after a successful observation, renames its folder
+to `observation_NN_copied`. Move removes source content only after required
+destination verification and preservation checks, except explicitly ignored
+conflicts as described below. Fully successful moves remove the source
+observation. Neither operation provides whole-operation rollback: completed
+observations remain completed if later work fails.
+
+The complete observation contents are included: raw lights, Seestar stacks,
+TIFFs, `siril_processed`, `finals`, empty directories and other user-created
+content. Source-only items transfer and destination-only items remain. Regular
+files are compared by SHA-256. Verified identical files do not prompt: copies
+retain the source, while moves may remove it after verification.
+
+Observation identity uses original light and Seestar stack FITS filenames and
+SHA-256 contents. Partial matches or matching names with differing contents are
+ambiguous and are not automatically merged. Processing files and observation
+numbers do not establish identity.
+
+For genuine conflicts, choose:
+
+- **Keep both** — retain the destination and place the incoming item at the next
+  available `_vNN` name, such as `final_v01.tif` or `siril_processed_v01`.
+- **Overwrite** — explicitly replace the conflicting destination content.
+- **Ignore** — retain the destination item without transferring the conflicting
+  source item.
+- **Keep both all**, **Overwrite all**, or **Ignore all** — apply that choice to
+  remaining conflicts in this observation only. The choice resets for the next
+  observation.
+- **Cancel** — stop further execution and preserve completed work for recovery.
+
+**During a move, Ignore and Ignore all authorise deletion of the ignored source
+items even when their contents differ from the destination.** The prompt explains
+this consequence before accepting a choice. During a copy, ignored source items
+remain. Explicitly ignored conflicts count as successful resolutions, so a
+successful copy with ignored items still receives `_copied`.
+
+A `_copied` marker is not proof of transfer to another destination. Reorganisation
+verifies destination evidence rather than trusting the marker. Marked observations
+remain recognisable for standalone index rebuilding and archive-aware conversion.
+No additional marker suffixes are used.
+
+## Configuration and unattended execution
+
+Hierarchy and source action use command-line values first, then the selected
+TOML configuration, then built-in defaults: copy and
+`{target}/{location}/{session_end_date}`. The default configuration is
+`~/.config/seestar-toolkit/config.toml`; `--config FILE` selects an explicit
+existing file. Saved location and observing-night preferences apply where
+relevant to metadata resolution. An archive `collision_policy` preference does
+not authorise overwriting or ignoring reorganisation conflicts.
+
+``` bash
+seestar-toolkit reorganise "/Volumes/Archive A" "/Volumes/Archive B" \
+  --config "/path/to/archive preferences.toml" --source-action copy \
+  --hierarchy '{target}/{location}/{session_end_date}/{telescope}' --yes
+```
+
+`--yes` selects unattended execution and bypasses only initial confirmation.
+It does not authorise destructive conflict choices, reduced publication or
+resuming cancelled work. Unresolved unattended conflicts fail the affected
+observation; independent work continues where safe. Unattended invocations do
+not wait for missing interactive authorisation. Review failures and recovery
+instructions before retrying.
+
+## Publication and metadata safeguards
+
+Before observation changes, the Toolkit assesses publication requirements across
+remaining executable work. It also retains per-group capability checks. If the
+destination lacks supported staged exclusive publication, the available fallback
+requires separate authorisation. The prompt lists affected locations and actual
+limitations. Declining or lacking authorisation prevents observation changes
+for that invocation and retains its recovery record.
+
+The reduced-guarantee fallback exclusively creates the destination file and then
+streams its contents. Incomplete bytes may therefore be visible at the final
+name during copying or after interruption. SHA-256 verification, mandatory
+metadata checks, path boundaries and protection against unauthorised overwriting
+remain required. For moves, verified source removal is still conditional on
+those checks. Explicit unattended authorisation uses:
+
+``` bash
+seestar-toolkit reorganise "/Volumes/Archive A" "/Volumes/Archive B" \
+  --yes --allow-reduced-publication
+```
+
+Mandatory preservation includes contents, unchanged FITS headers, representable
+regular-file modification times, and exact symbolic-link target text. Directory
+modification times are preserved where practical; file and directory permissions
+are preserved where supported and safe. Access and creation times, extended
+attributes and access control lists have best-effort or platform/security limits.
+Ownership retains destination defaults; filesystem change time is not preserved.
+Best-effort failures are warnings, while mandatory preservation failures fail
+the transfer and protect the source.
+
+For an existing SHA-256-identical destination file, destination metadata wins.
+Copies retain each side's metadata; moves can remove the verified identical
+source without copying its original modification time. Metadata differences are
+reported separately and do not create content-conflict prompts. Existing merged
+directory metadata also takes precedence.
+
+Symbolic links are recreated without following their targets; stored absolute
+and relative target strings are preserved. A relative link can change meaning
+after relocation, so review the warnings. Link targets are never rewritten or
+removed. Unsupported special files and unreadable content fail safely.
+
+## Recover an interrupted reorganisation
+
+Recovery records are owner-only JSON files in
+`~/.config/seestar-toolkit/recovery/`, outside both archive roots. The recovery
+directory uses mode `0700` and records use `0600`. Records are created when
+execution begins and retained for interrupted, failed, partial or cancelled work.
+They are removed after fully successful reorganisation. There is no automatic
+expiry or separate Toolkit record-deletion command.
+
+A normal invocation checks for an incomplete operation matching its original
+source scope, destination root, hierarchy and copy/move action. It displays the
+recorded progress and offers resumption rather than silently starting again.
+Explicit resumption recovers the original transfer settings without positional
+source/destination arguments:
+
+``` bash
+seestar-toolkit reorganise --list-recovery
+seestar-toolkit reorganise --resume OPERATION_ID
+seestar-toolkit reorganise --resume OPERATION_ID --yes --rebuild-index
+```
+
+Replace `OPERATION_ID` with the 32-character identifier shown by listing.
+Cancelled operations require a separate interactive authorisation; rerun without
+`--yes` in an interactive terminal. Reduced publication also requires its own
+authorisation, even during recovery. Accepting publication authorisation continues
+the same record rather than creating a duplicate operation.
+
+Recovery uses recorded original manifests, hashes and placements even when a
+partial move has removed source FITS files or a copy has renamed the source.
+Changed content, unproven temporary artifacts, ambiguous identities and invalid
+or unreadable records may require intervention. Preserve the source, destination
+and record, and follow the diagnostics; do not delete artifacts or edit recovery
+records merely to make a retry proceed.
+
+## Rebuild destination and source indexes
+
+After fully successful interactive reorganisation, the Toolkit offers:
+
+``` text
+Would you like to rebuild the destination archive indexes? [y/N]
+```
+
+`--rebuild-index` explicitly authorises this action and suppresses that prompt.
+Unattended execution skips rebuilding unless this option is present. The same
+rules apply after successful resumption. Failed, incomplete or cancelled work
+and dry runs never offer or perform rebuilding.
+
+``` bash
+seestar-toolkit reorganise "/Volumes/Archive A" "/Volumes/Archive B" \
+  --source-action copy --hierarchy '{location}/{target}' \
+  --config "/path/to/archive preferences.toml" --yes --rebuild-index
+
+seestar-toolkit index rebuild "/Volumes/Archive B" \
+  --hierarchy '{location}/{target}' --config "/path/to/archive preferences.toml"
+```
+
+The existing index rebuilder places `INDEX.md` at the first hierarchy level,
+including when that level is location or telescope rather than target. It can
+replace changed indexes and remove obsolete indexes in validated scopes. Review
+reported observation failures and the historical-metadata limitation described
+under [archive indexes](#archive-indexes).
+
+If rebuilding is declined, skipped or unsuccessful, the output provides a
+shell-quoted standalone command with the relevant hierarchy and explicit
+configuration selection. **Index failure does not undo successful reorganisation,
+change its successful exit status, or recreate its completed recovery record.**
+The standalone `index rebuild` command itself returns `1` on operational failure.
+
+Index rebuilding uses the configuration loaded for a new invocation. On resume,
+new records retain the original configuration-file selection and rebuilding
+reads its current values. Older records without that selection use the default
+configuration. A now-unavailable explicit configuration can fail index rebuilding
+independently of the successful transfer. Older records can also lack a source
+hierarchy hint; supply a reviewed `--hierarchy` if their manual source rebuild
+command reports ambiguity.
+
+The source archive's indexes may also need maintenance after `_copied` renaming
+or moves. The Toolkit displays a separate source command; it never automatically
+rebuilds source indexes or asks an additional source-index question. For partial
+work, complete recovery before manually rebuilding the destination indexes.
+
+## Reorganisation reports and limitations
+
+Reports distinguish proposed changes, current execution, previously completed
+observations, recovered work, identical content, conflicts, versioned/overwritten
+or ignored items, source removals and markers, and failed or cancelled work.
+Directory content counts describe result entries; a transferred directory can
+represent a complete subtree. Historical transfer evidence is not counted as a
+new transfer. Additional filenames and index detail use global `--verbose`.
+
+Exit status is `0` for fully successful reorganisation, valid dry runs and listing;
+`1` for refusal, cancellation, incomplete execution or operational failure; and
+`2` for invalid command syntax. A successful reorganisation remains `0` if optional
+index rebuilding fails. A nonzero status does not imply rollback of completed work.
+
+Do not modify either archive concurrently, including from another Toolkit process
+or processing application. Capability assessments are snapshots and filesystems
+can change afterwards. Reorganisation compatibility with external filesystems is
+unverified; earlier archive-command storage validation does not establish support
+for every reorganisation destination. The fallback's reduced publication risks,
+metadata limitations and intervention requirements still apply. Recovery is not
+guaranteed for every interruption, and universal crash consistency or power-loss
+durability has not been established.
+
 # Converting FITS images to TIFF
 
 Archiving is useful even if you never convert an image. Conversion is a separate
@@ -2354,7 +2637,7 @@ are rejected rather than guessed.
 # Command reference
 
 This section covers the development command-line interface documented through
-ENH-007. The earlier chapters explain the workflows and safety considerations
+ENH-008 and ENH-009. The earlier chapters explain the workflows and safety considerations
 in more detail.
 
 For the exact syntax accepted by the version installed on your Mac, use the
@@ -2364,7 +2647,7 @@ relevant `--help` command.
 
 ``` text
 seestar-toolkit [-h] [--version] [--verbose]
-                {convert,convert-batch,archive,config} ...
+                {convert,convert-batch,archive,reorganise,index,config,header-report,pii-scrub} ...
 ```
 
 The global `--version` and `--verbose` options belong before the subcommand.
@@ -2453,6 +2736,35 @@ seestar-toolkit archive --convert-lights SOURCE_ROOT ARCHIVE_ROOT
 seestar-toolkit archive --dry-run --convert-lights SOURCE_ROOT ARCHIVE_ROOT
 seestar-toolkit archive --convert-lights --non-interactive SOURCE_ROOT ARCHIVE_ROOT
 ```
+
+## `reorganise`
+
+``` text
+seestar-toolkit reorganise SOURCE DESTINATION [--source-action {copy,move}]
+    [--hierarchy TEMPLATE] [--config FILE] [--dry-run] [--yes]
+    [--allow-reduced-publication] [--rebuild-index]
+seestar-toolkit reorganise --list-recovery
+seestar-toolkit reorganise --resume OPERATION_ID [--yes]
+    [--allow-reduced-publication] [--rebuild-index]
+```
+
+Recovery forms do not accept positional roots or hierarchy/configuration/action
+overrides; listing cannot combine with execution options. See
+[reorganisation](#reorganising-existing-archives) for the confirmation, conflict,
+publication, recovery and index-maintenance safeguards.
+
+## `index rebuild`
+
+``` text
+seestar-toolkit index rebuild ARCHIVE_ROOT [--hierarchy TEMPLATE]
+    [--config FILE] [--dry-run]
+```
+
+Rebuild derived Markdown indexes without relocating observations or processing
+images. The existing hierarchy is identified independently of saved hierarchy
+preferences; `--hierarchy` validates an explicit interpretation. Current saved
+metadata preferences apply where hierarchy/FITS evidence does not supply values.
+`--dry-run` performs no writes. See [standalone index rebuilding](INDEX_REBUILDING.md).
 
 ## `config`
 
@@ -2557,6 +2869,11 @@ Handled configuration, extraction, write and unattended-authorisation failures
 return `1`; unsupported preferences or invalid argument combinations return `2`.
 Legacy-location warnings alone do not make inspection fail. Normal output goes
 to standard output; warnings and errors go to standard error.
+
+For `reorganise`, refusal, cancellation and partial execution return `1`, while
+failure of an optional index rebuild after successful transfer still returns `0`.
+Standalone `index rebuild` returns `1` for operational failures or observations
+not indexed, including detectable dry-run failures.
 
 For batch or archive workflows, a nonzero result does not imply that every
 earlier filesystem action has been rolled back.

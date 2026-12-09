@@ -104,6 +104,46 @@ def execute_reorganisation(
     )
 
 
+def _publication_capabilities(roots, observations):
+    """Probe relevant existing locations without changing observations.
+
+    Shared by operation-wide authorisation preflight and the per-group executor.
+    Every invocation probes afresh; callers retain mandatory-capability checks.
+    """
+    locations = set()
+    for obs in observations:
+        candidates = [obs.destination.parent]
+        candidates += [obs.destination / c.relative_path.parent for c in obs.contents if c.source]
+        for candidate in candidates:
+            # Probe the nearest existing plain directory. A file or link
+            # collision is reconciled later, without traversing its target.
+            if not candidate.is_relative_to(roots.destination_root):
+                raise ValueError("Capability location escapes destination")
+            _mkdirs(roots.destination_root, roots.destination_root)
+            directory = roots.destination_root
+            for part in candidate.relative_to(roots.destination_root).parts:
+                child = directory / part
+                try:
+                    info = child.lstat()
+                except FileNotFoundError:
+                    break
+                if not stat.S_ISDIR(info.st_mode):
+                    break
+                directory = child
+            locations.add(directory)
+    capabilities = {}
+    for directory in sorted(locations):
+        # Probes can run inside an existing observation. Preserve its directory
+        # times so an authorisation refusal leaves observation metadata unchanged.
+        with open_directory(directory) as descriptor:
+            before = os.fstat(descriptor)
+            try:
+                capabilities[directory] = probe_destination(roots, directory)
+            finally:
+                os.utime(descriptor, ns=(before.st_atime_ns, before.st_mtime_ns))
+    return capabilities
+
+
 def _execute_prepared(
     plan,
     *,
@@ -127,36 +167,11 @@ def _execute_prepared(
     artifacts = []
     warnings = []
     try:
-        # Probe existing locations before any observation mkdir/rename/transfer.
-        locations = set()
+        capabilities = _publication_capabilities(roots, plan.observations)
         requires_links = any(
             c.source and c.source.kind == "symlink" for o in plan.observations for c in o.contents
         )
-        for obs in plan.observations:
-            candidates = [obs.destination.parent]
-            candidates += [
-                obs.destination / c.relative_path.parent for c in obs.contents if c.source
-            ]
-            for candidate in candidates:
-                # Probe the nearest existing plain directory. A file or link
-                # collision is reconciled later, without traversing its target.
-                if not candidate.is_relative_to(roots.destination_root):
-                    raise ValueError("Capability location escapes destination")
-                _mkdirs(roots.destination_root, roots.destination_root)
-                directory = roots.destination_root
-                for part in candidate.relative_to(roots.destination_root).parts:
-                    child = directory / part
-                    try:
-                        info = child.lstat()
-                    except FileNotFoundError:
-                        break
-                    if not stat.S_ISDIR(info.st_mode):
-                        break
-                    directory = child
-                locations.add(directory)
-        capabilities = {}
-        for directory in sorted(locations):
-            cap = probe_destination(roots, directory)
+        for cap in capabilities.values():
             if (
                 not cap.timestamps
                 or (requires_links and not cap.symbolic_links)
@@ -167,7 +182,6 @@ def _execute_prepared(
                 warnings.append(cap.warning)
                 if allow_reduced_publication is not True:
                     raise PermissionError(cap.warning)
-            capabilities[directory] = cap
         # Revalidate after probes, before observation changes. A new root is the
         # only intentional namespace difference; source entries are still checked.
         for path, item in evidence.items():
@@ -267,7 +281,9 @@ def _execute_prepared(
                         open_directory(obs.source) as source_fd,
                         open_directory(obs.destination) as destination_fd,
                     ):
-                        preserve_metadata(inspect_metadata(source_fd), destination_fd)
+                        warnings.extend(
+                            preserve_metadata(inspect_metadata(source_fd), destination_fd)
+                        )
                 unchanged()
                 # Verify all source leaves, including descendants of aggregated
                 # directory results, before any destructive source operation.
@@ -305,8 +321,16 @@ def _execute_prepared(
                             source=str(i.source) if i.source else None,
                             destination=str(i.destination),
                             outcome=i.outcome,
+                            kind=i.kind,
                             diagnostic=i.diagnostic,
                             warnings=list(i.evidence.metadata_warnings) if i.evidence else [],
+                            metadata_differences=list(i.evidence.metadata_differences)
+                            if i.evidence
+                            else [],
+                            relative_link_warning=i.evidence.relative_link_warning
+                            if i.evidence
+                            else False,
+                            publication=i.evidence.publication if i.evidence else None,
                         )
                         for i in result.items
                     ],

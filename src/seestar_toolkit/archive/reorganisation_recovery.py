@@ -15,10 +15,16 @@ from uuid import uuid4
 
 from .config import ArchiveConfig
 from .reorganisation_execution import revalidate_plan
-from .reorganisation_execution_models import FoundationStatus
+from .reorganisation_execution_models import FoundationError, FoundationStatus
 from .reorganisation_inventory import inventory_observation, require_plain_path
-from .reorganisation_models import ContentComparison, ObservationPreview, ReorganisationPlan
-from .reorganisation_observations import _execute_prepared, _rename
+from .reorganisation_models import (
+    ContentComparison,
+    ContentItem,
+    ObservationPreview,
+    ReorganisationPlan,
+)
+from .reorganisation_observations import _execute_prepared, _publication_capabilities, _rename
+from .reorganisation_preservation import DestinationCapabilities
 from .reorganisation_safety import ArchiveBoundaries, capture_plan_evidence
 
 
@@ -64,6 +70,10 @@ class RecoveryResult:
     items: tuple[RecoveryItem, ...]
     record: Path
     cancelled: bool = False
+    publication_requirements: tuple[DestinationCapabilities, ...] = ()
+    renumbered: tuple[tuple[Path, Path], ...] = ()
+    warnings: tuple[str, ...] = ()
+    artifacts: tuple[Path, ...] = ()
 
 
 def _write(path, data):
@@ -91,7 +101,13 @@ def _validate_location(path, source, destination):
 
 
 def start_reorganisation(
-    plan, record: Path, *, action="copy", decide=None, allow_reduced_publication=False
+    plan,
+    record: Path,
+    *,
+    action="copy",
+    decide=None,
+    allow_reduced_publication=False,
+    cli_context=None,
 ):
     """Create evidence exclusively before execution. Existing records must be resumed."""
     validation = revalidate_plan(plan)
@@ -112,6 +128,8 @@ def start_reorganisation(
         "replacements": [],
         "observations": [],
     }
+    if cli_context is not None:
+        data["cli"] = dict(cli_context)
     for obs in plan.observations:
         data["observations"].append(
             {
@@ -172,6 +190,115 @@ def resume_reorganisation(
     return _run(data, record, decide=decide, allow_reduced_publication=allow_reduced_publication)
 
 
+def _source_continuity(saved, source_root, destination_root):
+    """Read-only original-evidence validation shared by preflight and recovery."""
+    src, dest = Path(saved["source"]), Path(saved["destination"])
+    marker = src if src.name.endswith("_copied") else src.with_name(src.name + "_copied")
+    actual = src if src.exists() else marker
+    require_plain_path(actual)
+    require_plain_path(dest)
+    if not actual.is_relative_to(source_root) or not dest.is_relative_to(destination_root):
+        raise ValueError("Recovery paths escape roots")
+    resolutions = {r["source"]: r for r in saved["resolutions"]}
+    remaining = _manifest(actual) if actual.exists() else []
+    original = {e["path"]: e for e in saved["manifest"]}
+    if any(e != original.get(e["path"]) for e in remaining):
+        raise ValueError("Remaining source differs from original evidence")
+    for entry in saved["manifest"]:
+        relative = entry["path"]
+        original_path = src / relative
+        r = resolutions.get(str(original_path))
+        target = Path(r["destination"]) if r else dest / relative
+        if not target.is_relative_to(destination_root):
+            raise ValueError("Resolution escapes destination")
+        present = any(e["path"] == relative for e in remaining)
+        if not present and not (r and r["ignored"]) and not _matches(target, entry):
+            raise ValueError("Missing source lacks verified destination evidence")
+    return actual, resolutions, remaining, original
+
+
+def _destination_complete(saved, resolutions):
+    src, dest = Path(saved["source"]), Path(saved["destination"])
+    return all(
+        resolutions.get(str(src / entry["path"]), {}).get("ignored")
+        or _matches(
+            Path(resolutions[str(src / entry["path"])]["destination"])
+            if str(src / entry["path"]) in resolutions
+            else dest / entry["path"],
+            entry,
+        )
+        for entry in saved["manifest"]
+    )
+
+
+def _operation_publication_requirements(data):
+    """Inspect remaining recorded work before any execution or artifact recovery.
+
+    No placements are inferred from current FITS data: partial moves use original
+    manifests and resolution mappings. Complete observations need no publication.
+    Groups with invalid source continuity remain subject to existing intervention
+    handling; ordinary probe failures remain isolated by the per-group executor.
+    """
+    roots = ArchiveBoundaries(Path(data["source_root"]), Path(data["destination_root"]))
+    groups, blocked = {}, set()
+    for saved in data["observations"]:
+        src, dest = Path(saved["source"]), Path(saved["destination"])
+        group = dest.parent
+        try:
+            actual, resolutions, remaining, _ = _source_continuity(
+                saved, roots.source_root, roots.destination_root
+            )
+            if not actual.exists() or (
+                saved["status"] == "complete" and _destination_complete(saved, resolutions)
+            ):
+                continue
+            # Include recorded version placements as well as ordinary destinations.
+            contents = tuple(
+                ContentComparison(
+                    Path(e["path"]), "source_only", ContentItem(Path(e["path"]), e["kind"]), None
+                )
+                for e in remaining
+            )
+            previews = [ObservationPreview(actual, dest, None, None, "recovery", contents)]
+            for entry in remaining:
+                resolution = resolutions.get(str(src / entry["path"]))
+                if resolution and not resolution["ignored"]:
+                    previews.append(
+                        ObservationPreview(
+                            actual,
+                            Path(resolution["destination"]),
+                            None,
+                            None,
+                            "recovery",
+                            (),
+                        )
+                    )
+            groups.setdefault(group, []).extend(previews)
+        except (OSError, ValueError, FoundationError):
+            blocked.add(group)
+    requirements = {}
+    for group, observations in groups.items():
+        if group in blocked:
+            continue
+        try:
+            capabilities = _publication_capabilities(roots, observations)
+        except (OSError, ValueError, FoundationError):
+            # Execution will report the failed group and retain independent work.
+            continue
+        requires_links = any(c.source.kind == "symlink" for o in observations for c in o.contents)
+        if any(
+            not cap.timestamps
+            or (requires_links and not cap.symbolic_links)
+            or any(d.operation == "probe_cleanup" for d in cap.diagnostics)
+            for cap in capabilities.values()
+        ):
+            continue
+        for directory, cap in capabilities.items():
+            if not cap.hard_links:
+                requirements[directory] = cap
+    return tuple(requirements.values())
+
+
 def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=False):
     source_root = Path(data["source_root"])
     destination_root = Path(data["destination_root"])
@@ -180,7 +307,34 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
         for entry in saved["manifest"] + saved["destination_manifest"]:
             if Path(entry["path"]).is_absolute() or ".." in Path(entry["path"]).parts:
                 raise ValueError("Invalid relative recovery path")
+    requirements = _operation_publication_requirements(data)
+    if requirements and allow_reduced_publication is not True:
+        return RecoveryResult(
+            tuple(
+                RecoveryItem(
+                    Path(o["source"]),
+                    Path(o["destination"]),
+                    "authorisation_required",
+                    diagnostic="Operation requires explicit reduced-publication authorisation",
+                )
+                for o in data["observations"]
+            ),
+            record,
+            publication_requirements=requirements,
+        )
     results = []
+    renumbered, warnings, artifacts = [], [], []
+
+    def finish(items, record=record, cancelled=False):
+        return RecoveryResult(
+            items,
+            record,
+            cancelled,
+            renumbered=tuple(renumbered),
+            warnings=tuple(warnings),
+            artifacts=tuple(artifacts),
+        )
+
     # Complete only recorded renumberings whose directory identity and full content
     # still match. Unrecorded names are never interpreted as owned artifacts.
     if plan is None:
@@ -202,7 +356,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 and (p.lstat().st_dev, p.lstat().st_ino) == (rename["device"], rename["inode"])
             ]
             if len(set(candidates)) != 1 or _manifest(candidates[0]) != rename["manifest"]:
-                return RecoveryResult(
+                return finish(
                     (
                         RecoveryItem(
                             origin,
@@ -228,7 +382,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                         current = temporary
                     pending_renames.append((current, target))
                 except OSError as error:
-                    return RecoveryResult(
+                    return finish(
                         (
                             RecoveryItem(
                                 origin, target, "intervention_required", diagnostic=str(error)
@@ -239,8 +393,9 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
         for current, target in pending_renames:
             try:
                 _rename(destination_root, current, target)
+                renumbered.append((current, target))
             except OSError as error:
-                return RecoveryResult(
+                return finish(
                     (
                         RecoveryItem(
                             current, target, "intervention_required", diagnostic=str(error)
@@ -262,7 +417,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
             require_plain_path(work)
             info = work.lstat()
             if (info.st_dev, info.st_ino) != (artifact["device"], artifact["inode"]):
-                return RecoveryResult(
+                return finish(
                     (
                         RecoveryItem(
                             source_root,
@@ -286,7 +441,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                     else _matches(backup, expected_old)
                 )
                 if not old_valid:
-                    return RecoveryResult(
+                    return finish(
                         (
                             RecoveryItem(
                                 source_root,
@@ -304,7 +459,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 ):
                     _rename(destination_root, backup, target)
                 else:
-                    return RecoveryResult(
+                    return finish(
                         (
                             RecoveryItem(
                                 source_root,
@@ -317,7 +472,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                     )
             # Prepared replacement may hold valuable content. Retain and report it
             # after restoring the verified old namespace; no name-based deletion.
-            return RecoveryResult(
+            return finish(
                 (
                     RecoveryItem(
                         source_root,
@@ -340,27 +495,9 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
             marker = src if src.name.endswith("_copied") else src.with_name(src.name + "_copied")
             actual = src if src.exists() else marker
             try:
-                require_plain_path(actual)
-                require_plain_path(dest)
-                if not actual.is_relative_to(source_root) or not dest.is_relative_to(
-                    destination_root
-                ):
-                    raise ValueError("Recovery paths escape roots")
-                resolutions = {r["source"]: r for r in saved["resolutions"]}
-                remaining = _manifest(actual) if actual.exists() else []
-                original = {e["path"]: e for e in saved["manifest"]}
-                if any(e != original.get(e["path"]) for e in remaining):
-                    raise ValueError("Remaining source differs from original evidence")
-                for entry in saved["manifest"]:
-                    relative = entry["path"]
-                    original_path = src / relative
-                    r = resolutions.get(str(original_path))
-                    target = Path(r["destination"]) if r else dest / relative
-                    if not target.is_relative_to(destination_root):
-                        raise ValueError("Resolution escapes destination")
-                    present = any(e["path"] == relative for e in remaining)
-                    if not present and not (r and r["ignored"]) and not _matches(target, entry):
-                        raise ValueError("Missing source lacks verified destination evidence")
+                actual, resolutions, remaining, original = _source_continuity(
+                    saved, source_root, destination_root
+                )
                 if plan is None and dest.exists():
                     allowed = {e["path"]: e for e in saved["destination_manifest"]}
                     for entry in saved["manifest"]:
@@ -390,16 +527,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                             if os.path.lexists(target) and not _matches(target, entry):
                                 raise ValueError(f"Versioned destination changed: {target}")
                             recovered_destinations[actual / entry["path"]] = target
-                complete = all(
-                    (resolutions.get(str(src / e["path"]), {}).get("ignored"))
-                    or _matches(
-                        Path(resolutions[str(src / e["path"])]["destination"])
-                        if str(src / e["path"]) in resolutions
-                        else dest / e["path"],
-                        e,
-                    )
-                    for e in saved["manifest"]
-                )
+                complete = _destination_complete(saved, resolutions)
                 if saved["status"] == "complete" and complete:
                     results.append(
                         RecoveryItem(
@@ -531,6 +659,9 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
             continue_independent=True,
             recovered_destinations=recovered_destinations,
         )
+        renumbered.extend(result.renumbered)
+        warnings.extend(result.warnings)
+        artifacts.extend(result.artifacts)
         for item in result.observations:
             row = next(s for s, o in incoming if o.source == item.source)
             row["status"] = item.status
@@ -558,7 +689,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
         if result.status == "cancelled":
             data["cancelled"] = True
             _write(record, data)
-            return RecoveryResult(tuple(results), record, True)
+            return finish(tuple(results), record, True)
         if result.artifacts:
             results.append(
                 RecoveryItem(
@@ -566,4 +697,4 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 )
             )
         _write(record, data)
-    return RecoveryResult(tuple(results), record)
+    return finish(tuple(results), record)

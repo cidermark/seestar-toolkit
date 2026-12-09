@@ -72,6 +72,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command")
 
+    from seestar_toolkit.archive.reorganisation_cli import register
+
+    register(subparsers)
+
     index_parser = subparsers.add_parser("index", help="Manage derived archive indexes.")
     index_commands = index_parser.add_subparsers(dest="index_command", required=True)
     rebuild_parser = index_commands.add_parser(
@@ -311,6 +315,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         _validate_config_arguments(parser, args)
         return _run_config(args)
     configure_logging(args.verbose)
+
+    if args.command == "reorganise":
+        from seestar_toolkit.archive.reorganisation_cli import validate_arguments
+
+        validate_arguments(parser, args)
+        return _run_reorganise(args)
 
     if args.command == "index":
         return _run_index_rebuild(args)
@@ -1053,3 +1063,19 @@ def _print_archive_result(result) -> None:
     for item in result.indexes:
         if item.outcome is ArchiveIndexOutcome.FAILED:
             print(f"Index failed: {item.index_path}: {item.diagnostic}", file=sys.stderr)
+
+
+def _run_reorganise(args: argparse.Namespace) -> int:
+    from seestar_toolkit.archive.reorganisation_interaction import run
+
+    try:
+        return run(args)
+    except (ArchiveConfigError, OSError, ValueError) as error:
+        print(f"Error: {safe_terminal_value(str(error), limit=16384)}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print(
+            "Cancelled; inspect outstanding operations with reorganise --list-recovery.",
+            file=sys.stderr,
+        )
+        return 1
