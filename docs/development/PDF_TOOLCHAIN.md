@@ -29,7 +29,16 @@ add these tools to `pyproject.toml`: they are development/release dependencies.
 
 ## Generate and validate
 
-From the repository root:
+From the repository root, regenerate only the approved User Guide and its
+manifest, then validate the installed artifact independently:
+
+```bash
+python tools/generate_documentation_pdfs.py --user-guide
+python tools/validate_documentation_pdfs.py --user-guide
+```
+
+`--user-guide` does not generate, rewrite or change the Quick Start artifacts.
+Both tools retain `--all` for processing both documents:
 
 ```bash
 python tools/generate_documentation_pdfs.py --all
@@ -39,18 +48,57 @@ python tools/validate_documentation_pdfs.py --all
 The generator has fixed source/output mappings. It performs two clean builds,
 requires byte-identical PDFs, validates candidates, installs each PDF atomically,
 synchronises its mtime to its Markdown source, writes its two-entry SHA-256
-manifest, and then runs final validation.
+manifest, and then runs final independent validation for the selected documents.
+The validator also retains `--candidate MARKDOWN PDF` for temporary candidates
+and release ZIP validation; candidate mode does not require an installed manifest.
 
-The current frozen sources are the unreleased ENH-007 development editions,
-labelled `Development — ENH-007 (unreleased)` and dated 2026-11-19. This does
-not change the published v1.1.0 release, assign a later release version, or
-claim formal ENH-007 completion.
+## Approved document baselines and controlled updates
+
+The User Guide is approved at SHA-256
+`a3fb54e735356ed763cdeeee0f8d2099dde6712e3620751b80df92969599daf9`,
+labelled `Development — ENH-008 / ENH-009 (unreleased)` and dated 2026-12-09.
+Its PDF subject and keywords reflect ENH-008 and ENH-009. The Quick Start remains
+at SHA-256 `a9ad6207ba7d07d1ca40c737c020ff2ae8a307112dbd1e5cbb3f0b26269d9710`,
+labelled `Development — ENH-007 (unreleased)` and dated 2026-11-19. These are
+per-document baselines, not a Toolkit package version or a release declaration.
+Historical ENH-007 toolchain provenance below remains applicable.
+
+For a future controlled documentation update:
+
+1. Obtain approval for the exact Markdown bytes and document label/date before
+   changing either tool's approved baseline. Never alter a source merely to make
+   a rendering or integrity check pass.
+2. Record the approved SHA-256 and matching metadata independently in both
+   `tools/generate_documentation_pdfs.py` and `tools/validate_documentation_pdfs.py`.
+   The validator must not import approval values from the generator or accept a
+   source merely because its manifest matches. Leave other document baselines
+   unchanged unless their updates are separately approved.
+3. Check mode selection and rejection safeguards with temporary fixtures, then
+   use the approved generation mode. Preserve the Pandoc/XeLaTeX versions,
+   templates, fonts, two-build comparison and independent content/structure checks.
+4. Validate the generated PDF and manifest independently and review rendered
+   pages. Capture hashes before and after to confirm the authorised file boundary.
+
+Manifest names and their two LF-terminated lines are unchanged: the first records
+Markdown SHA-256 and basename, the second PDF SHA-256 and basename. The generator
+creates the selected document's manifest; the independent validator recomputes
+both hashes and checks PDF/source mtime equality. A further read-only check is:
+
+```bash
+(cd docs/user && shasum -a 256 -c SEESTAR_TOOLKIT_USER_GUIDE.sha256)
+```
+
+The Quick Start manifest is preserved during guide-only work. `--all` validation
+retains strict timestamp checks for both documents. Git does not preserve file
+mtimes, so unchanged Quick Start bytes may have mismatched source/PDF timestamps
+after checkout or copying; guide-only validation avoids touching that unrelated
+artifact. Repairing or regenerating Quick Start requires its own authorisation.
 
 The validator is read-only. To create temporary visual-review images outside the
 repository:
 
 ```bash
-python tools/validate_documentation_pdfs.py --all \
+python tools/validate_documentation_pdfs.py --user-guide \
   --render-dir /private/tmp/seestar-toolkit-pdf-review
 ```
 

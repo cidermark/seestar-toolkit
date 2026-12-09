@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 USER_DOCS = ROOT / "docs" / "user"
 EXPECTED_HASHES = {
     "SEESTAR_TOOLKIT_USER_GUIDE.md": (
-        "c4c629f8be905f47156f65310c270833116274ba985bf4763d791d5a57a97449"
+        "a3fb54e735356ed763cdeeee0f8d2099dde6712e3620751b80df92969599daf9"
     ),
     "SEESTAR_TOOLKIT_QUICK_START.md": (
         "a9ad6207ba7d07d1ca40c737c020ff2ae8a307112dbd1e5cbb3f0b26269d9710"
@@ -27,8 +27,15 @@ EXPECTED_HASHES = {
 }
 DOCUMENT_LABEL = "Development — ENH-007 (unreleased)"
 DOCUMENT_DATE = "2026-11-19"
-DOCUMENT_SUBJECT = f"Seestar Toolkit {DOCUMENT_LABEL} documentation"
 DOCUMENT_KEYWORDS = "Seestar Toolkit, ENH-007, unreleased, documentation"
+DOCUMENT_METADATA = {
+    "SEESTAR_TOOLKIT_USER_GUIDE.md": (
+        "Development — ENH-008 / ENH-009 (unreleased)",
+        "2026-12-09",
+        "Seestar Toolkit, ENH-008, ENH-009, unreleased, documentation",
+    ),
+    "SEESTAR_TOOLKIT_QUICK_START.md": (DOCUMENT_LABEL, DOCUMENT_DATE, DOCUMENT_KEYWORDS),
+}
 
 
 @dataclass(frozen=True)
@@ -52,12 +59,29 @@ def sha256(path: Path) -> str:
 
 
 def visible(markdown: str) -> str:
-    value = html.unescape(markdown)
+    # Protect literal code before normalising surrounding Markdown, including
+    # links whose labels contain inline code. Choose a marker absent from input.
+    marker = "\x00"
+    while marker in markdown:
+        marker += "\x00"
+    literals: list[str] = []
+
+    def protect(span: re.Match[str]) -> str:
+        literals.append(span.group(2))
+        return f"{marker}{len(literals) - 1}{marker}"
+
+    value = re.sub(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)", protect, markdown, flags=re.DOTALL)
+    value = html.unescape(value)
     value = re.sub(r"!\[([^]]*)\]\([^)]*\)", r"\1", value)
     value = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", value)
     value = re.sub(r"</?br\s*/?>", " ", value, flags=re.IGNORECASE)
     value = re.sub(r"[*~`]", "", value)
     value = re.sub(r"^\s*>+\s?", "", value)
+    value = re.sub(
+        re.escape(marker) + r"(\d+)" + re.escape(marker),
+        lambda token: literals[int(token.group(1))],
+        value,
+    )
     return value.strip()
 
 
@@ -245,6 +269,7 @@ def validate_document(document: Document) -> dict[str, object]:
     expected_source_hash = EXPECTED_HASHES.get(document.source.name)
     if expected_source_hash is None or sha256(document.source) != expected_source_hash:
         raise AssertionError(f"unapproved Markdown source: {document.source}")
+    label, date, keywords = DOCUMENT_METADATA[document.source.name]
     if not document.pdf.read_bytes().startswith(b"%PDF-"):
         raise AssertionError(f"invalid PDF signature: {document.pdf}")
     if b"%%EOF" not in document.pdf.read_bytes()[-2048:]:
@@ -258,17 +283,17 @@ def validate_document(document: Document) -> dict[str, object]:
         raise AssertionError(f"PDF title mismatch: {info.get('Title')!r}")
     if info.get("Author") != author:
         raise AssertionError(f"PDF author mismatch: {info.get('Author')!r}")
-    if info.get("Subject") != DOCUMENT_SUBJECT:
+    if info.get("Subject") != f"Seestar Toolkit {label} documentation":
         raise AssertionError(f"PDF subject mismatch: {info.get('Subject')!r}")
-    if info.get("Keywords") != DOCUMENT_KEYWORDS:
+    if info.get("Keywords") != keywords:
         raise AssertionError(f"PDF keywords mismatch: {info.get('Keywords')!r}")
     source_header = document.source.read_text(encoding="utf-8").splitlines()[:5]
     if source_header != [
         f"# {title}",
         "",
-        f"**{DOCUMENT_LABEL}**",
+        f"**{label}**",
         "",
-        f"**Document updated:** {DOCUMENT_DATE}",
+        f"**Document updated:** {date}",
     ]:
         raise AssertionError(f"Markdown development metadata mismatch: {document.source}")
     if info.get("Encrypted") != "no":
@@ -444,6 +469,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--all", action="store_true")
+    group.add_argument("--user-guide", action="store_true")
     group.add_argument("--candidate", nargs=2, metavar=("MARKDOWN", "PDF"))
     parser.add_argument("--render-dir", type=Path)
     args = parser.parse_args()
@@ -464,7 +490,11 @@ def main() -> int:
     else:
         documents = [
             Document(source, source.with_suffix(".pdf"), source.with_suffix(".sha256"))
-            for source in (USER_DOCS / name for name in EXPECTED_HASHES)
+            for source in (
+                USER_DOCS / name
+                for name in EXPECTED_HASHES
+                if not args.user_guide or name == "SEESTAR_TOOLKIT_USER_GUIDE.md"
+            )
         ]
     for document in documents:
         result = validate_document(document)

@@ -20,7 +20,6 @@ FILTER = ROOT / "tools" / "documentation_pdf_filter.lua"
 PANDOC = "/opt/homebrew/bin/pandoc"
 DOCUMENT_LABEL = "Development — ENH-007 (unreleased)"
 DOCUMENT_DATE = "2026-11-19"
-DOCUMENT_SUBJECT = f"Seestar Toolkit {DOCUMENT_LABEL} documentation"
 DOCUMENT_KEYWORDS = "Seestar Toolkit, ENH-007, unreleased, documentation"
 
 
@@ -31,6 +30,9 @@ class Document:
     manifest: Path
     expected_hash: str
     title: str
+    label: str = DOCUMENT_LABEL
+    date: str = DOCUMENT_DATE
+    keywords: str = DOCUMENT_KEYWORDS
 
 
 DOCUMENTS = (
@@ -38,8 +40,11 @@ DOCUMENTS = (
         USER_DOCS / "SEESTAR_TOOLKIT_USER_GUIDE.md",
         USER_DOCS / "SEESTAR_TOOLKIT_USER_GUIDE.pdf",
         USER_DOCS / "SEESTAR_TOOLKIT_USER_GUIDE.sha256",
-        "c4c629f8be905f47156f65310c270833116274ba985bf4763d791d5a57a97449",
+        "a3fb54e735356ed763cdeeee0f8d2099dde6712e3620751b80df92969599daf9",
         "Seestar Toolkit User Guide",
+        label="Development — ENH-008 / ENH-009 (unreleased)",
+        date="2026-12-09",
+        keywords="Seestar Toolkit, ENH-008, ENH-009, unreleased, documentation",
     ),
     Document(
         USER_DOCS / "SEESTAR_TOOLKIT_QUICK_START.md",
@@ -95,7 +100,7 @@ def validate_source(document: Document) -> None:
         raise SystemExit(f"frozen source hash mismatch for {document.source}: {actual_hash}")
     text = document.source.read_text(encoding="utf-8")
     expected_header = (
-        f"# {document.title}\n\n**{DOCUMENT_LABEL}**\n\n**Document updated:** {DOCUMENT_DATE}\n"
+        f"# {document.title}\n\n**{document.label}**\n\n**Document updated:** {document.date}\n"
     )
     if not text.startswith(expected_header):
         raise SystemExit(f"title/development metadata mismatch in {document.source}")
@@ -127,9 +132,9 @@ def build(document: Document, output: Path, author: str) -> None:
         "--metadata",
         f"author={author}",
         "--metadata",
-        f"subject={DOCUMENT_SUBJECT}",
+        f"subject=Seestar Toolkit {document.label} documentation",
         "--metadata",
-        f"keywords={DOCUMENT_KEYWORDS}",
+        f"keywords={document.keywords}",
         "--variable",
         "papersize=a4",
         "--variable",
@@ -229,21 +234,21 @@ def generate(document: Document, author: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--all", action="store_true", help="Generate both fixed documentation PDFs."
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--all", action="store_true", help="Generate both fixed documentation PDFs.")
+    group.add_argument(
+        "--user-guide", action="store_true", help="Generate only the User Guide PDF and manifest."
     )
     args = parser.parse_args()
-    if not args.all:
-        parser.error("--all is required")
     require_tools()
     author = package_author()
-    for document in DOCUMENTS:
+    for document in DOCUMENTS[:1] if args.user_guide else DOCUMENTS:
         generate(document, author)
     subprocess.run(
         [
             sys.executable,
             str(ROOT / "tools" / "validate_documentation_pdfs.py"),
-            "--all",
+            "--user-guide" if args.user_guide else "--all",
         ],
         cwd=ROOT,
         check=True,

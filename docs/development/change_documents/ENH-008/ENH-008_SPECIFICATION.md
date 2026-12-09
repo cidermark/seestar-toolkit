@@ -5,8 +5,8 @@
 | Item | Value |
 |---|---|
 | Enhancement | ENH-008 |
-| Revision | 16 |
-| Status | IN PROGRESS — ENH-008a, ENH-008b and ENH-008c COMPLETE; overall closure PENDING |
+| Revision | 18 |
+| Status | FORMAL CLOSURE COMPLETE — integration and remote CI PENDING |
 | Design approval date | 3 December 2026 |
 | Specification | `docs/development/change_documents/ENH-008/ENH-008_SPECIFICATION.md` |
 | Repository | cidermark/seestar-toolkit |
@@ -238,7 +238,7 @@ Perform independent acceptance validation, full regression testing, formal closu
 
 ## 8. Acceptance criteria
 
-E008-01–E008-07 were previously accepted as PASS. E008-08–E008-17 were formally accepted as PASS on 8 December 2026. E008-18–E008-23 were formally accepted as PASS on 9 December 2026. E008-24–E008-25 remain PENDING. Detailed test scenarios may be developed during authorised implementation stages.
+E008-01–E008-07 were previously accepted as PASS. E008-08–E008-17 were formally accepted as PASS on 8 December 2026. E008-18–E008-23 were formally accepted as PASS on 9 December 2026. E008-24–E008-25 were accepted as PASS on 9 December 2026. Detailed test scenarios may be developed during authorised implementation stages.
 
 | ID | Requirement | Stage |
 |---|---|---|
@@ -265,8 +265,8 @@ E008-01–E008-07 were previously accepted as PASS. E008-08–E008-17 were forma
 | E008-21 | ENH-009 index rebuilding integration | c — PASS (accepted 9 December 2026) |
 | E008-22 | `_copied` observation recognition compatibility | c — PASS (accepted 9 December 2026) |
 | E008-23 | User documentation and CHANGELOG | c — PASS (accepted 9 December 2026) |
-| E008-24 | Existing Toolkit behaviour preserved | Final |
-| E008-25 | Independent validation and full regression suite | Final |
+| E008-24 | Existing Toolkit behaviour preserved | Final — PASS (accepted 9 December 2026) |
+| E008-25 | Independent validation and full regression suite | Final — PASS (accepted 9 December 2026) |
 
 ## 9. Validation and evidence
 
@@ -439,16 +439,46 @@ All 299 repository file hashes, including untracked files, matched before and af
 
 Approved limitations remain: no whole-operation rollback; capability assessments are snapshots; concurrent archive modification is unsupported; external filesystem compatibility is unverified; best-effort metadata preservation limits; reduced-publication visibility risks; no universal crash-consistency or power-loss guarantee; and previously documented recovery and historical configuration limitations.
 
+### ENH-008c commit checkpoint
+
+The development coordinator accepted the user-executed ENH-008c commit checkpoint as **COMPLETE on 9 December 2026**: `0870b4b ENH-008c: complete CLI integration, interaction, indexing and documentation`. The commit changed 16 files: eight new and eight modified, with 3,521 insertions and 123 deletions. Staged whitespace checks passed, no unexpected files were staged, and the post-commit working tree was clean. The earlier independent acceptance record's pending commit status describes its historical checkpoint.
+
+E008-01–E008-23 remain PASS; E008-24–E008-25, final independent ENH-008 validation, overall formal closure, integration into main and remote CI verification remain PENDING.
+
+### Final independent ENH-008 validation and formal closure
+
+The coordinator accepted final independent validation and all 25 acceptance criteria on **9 December 2026**, review **PASS**, and formally closed ENH-008. E008-01–E008-23 were previously accepted; E008-24 and E008-25 are now PASS. All material implementation findings were resolved and independently revalidated; no outstanding material application defects were identified. Earlier records describe their historical checkpoints. The final documentation and toolchain commit, integration into main, remote CI verification, integration completion record and branch cleanup remain pending separately controlled activities.
+
+E008-24 verified existing archive creation and incremental processing, repeat import without duplicate observations, standalone uint16 RGB TIFF conversion, archive-aware batch conversion with unchanged FITS hashes, existing configuration behaviour, current and historical-layout indexing, and CLI version and invalid usage. A 20:00 capture imported before a 19:00 capture confirmed original archive processing retained arrival numbering while reorganisation applied approved chronological ordering.
+
+E008-25 verified integrated copy into a different hierarchy preserving complete payloads, empty directories, symbolic-link text and observation boundaries, with source markers and destination index rebuilding; integrated move with chronological renumbering, identical-content reconciliation, destination-only content preservation, verified source removal and recovery cleanup; and controlled interruption and successful resume preserving content, recognising completed work and avoiding duplication.
+
+The full independent regression command `PYTHONDONTWRITEBYTECODE=1 /Users/mark/venvs/seestar-toolkit/bin/python -m pytest -p no:cacheprovider` passed **1,666 tests in 32.86 seconds**, with two established duplicate-ZIP warnings and zero discrepancy from the accepted baseline. Repository-wide Ruff lint, formatting for all 27 Python files added or modified by ENH-008 at that checkpoint, and cumulative and working-tree whitespace checks passed. All 299 repository file hashes and all 720 captured prior-evidence files and path sets remained unchanged during validation. Evidence resides in `/private/tmp/enh008-final-independent-20261209/`: `final-acceptance.json`, `workflow-final.json`, `recovery-recheck/recovery-confirmed.json`, `fixture-final-state.json`, `full.log`, `quality.log`, `repository-before.json` and `repository-after.json`.
+
+### PDF toolchain maintenance and User Guide acceptance
+
+The separately approved bounded toolchain maintenance, corrective validation and final User Guide acceptance are COMPLETE. The generator and independent validator use the approved ENH-008 User Guide baseline and support independent generation and validation with `--user-guide`; existing modes, approved-source integrity safeguards and Quick Start baseline and artifacts were preserved. PDF toolchain documentation was updated. A table layout defect was corrected by moving a long configuration key below its table without functional content changes; the independent validator was corrected to preserve literal inline-code characters, including the recovery-path tilde.
+
+Positive and negative corrective validation and all 17 targeted toolchain checks passed, as did syntax, scoped Ruff lint and formatting, and whitespace checks. Two clean builds were byte-identical; candidate validation, installation and independent installed-artifact validation passed, and both manifest entries were verified. Generation used `PYTHONDONTWRITEBYTECODE=1 /Users/mark/venvs/seestar-toolkit/bin/python tools/generate_documentation_pdfs.py --user-guide`; independent validation used `PYTHONDONTWRITEBYTECODE=1 /Users/mark/venvs/seestar-toolkit/bin/python tools/validate_documentation_pdfs.py --user-guide --render-dir /private/tmp/enh008-pdf-validator-qrsxipp_/render`. Both exited successfully.
+
+The final User Guide Markdown SHA-256 is `a3fb54e735356ed763cdeeee0f8d2099dde6712e3620751b80df92969599daf9`; the PDF SHA-256 is `431a7f6d8fd0cb997700d7d721a500e158c07236e21a2197d5392a1e97334bc6`. The PDF has 43 pages and 188,619 bytes; `docs/user/SEESTAR_TOOLKIT_USER_GUIDE.sha256` contains the coordinator-verified entries. Full-size visual inspection covered pages 1–3, 18–20, 25–29 and 40, including every table-containing page; all 43 pages received overview inspection. The original page 19 overlap was resolved; no material rendering, content or pagination defects remained.
+
+Evidence: `/private/tmp/enh008-pdf-toolchain-t8m04btp/completion-evidence.json`, `/private/tmp/enh008-pdf-render-fix-62uzw4ba/failure-evidence.json`, `/private/tmp/enh008-pdf-validator-qrsxipp_/completion-evidence.json` and `/private/tmp/enh008-pdf-validator-qrsxipp_/validator.diff`. The final correction preserved all 84 captured previous evidence files. Application code and permanent application tests remained unchanged during PDF maintenance; the accepted 1,666-test baseline was retained without rerunning the full suite.
+
+The reported pre-existing Quick Start PDF/source timestamp discrepancy remains outstanding, outside ENH-008 scope and not a closure blocker; existing validation safeguards remain applicable. Unchanged Quick Start SHA-256 values: Markdown `a9ad6207ba7d07d1ca40c737c020ff2ae8a307112dbd1e5cbb3f0b26269d9710`, PDF `a846baaed22ed1284c4d5b6b1a1b5b2ec830e3819d99ade5e11beeea0bd86b13`, manifest `027e9cf25f60d9717c4c9c514fb97c7584919d18a913ba728d0d13ded072bacc`.
+
 ## 10. Formal closure requirements
 
 ENH-008 completion requires all acceptance criteria passed; all implementation stages formally closed; independent validation completed; the full regression suite passed; existing archive, conversion and index rebuilding behaviour preserved; user documentation and CHANGELOG updated; formal closure recorded in this specification; integration into `main`; successful remote CI across supported Python versions; and a clean working tree.
+
+The coordinator accepted formal enhancement closure on 9 December 2026. The integration, remote verification and clean-tree requirements above remain outstanding for completion of the subsequent integration checkpoint.
 
 ## 11. Approval and closure record
 
 | Item | Status |
 |---|---|
 | Design decisions and stage plan | APPROVED — 3 December 2026 |
-| Specification | Revision 16; D13, D14 and D15 design approved 7 December 2026; D16 and D17 approved 8 December 2026 |
+| Specification | Revision 18; D13, D14 and D15 design approved 7 December 2026; D16 and D17 approved 8 December 2026 |
 | ENH-008a | COMPLETE — formally accepted by the development coordinator on 4 December 2026 |
 | ENH-008b overall | COMPLETE — formally accepted by the development coordinator on 8 December 2026 |
 | ENH-008b Step 1 | COMPLETE — coordinator accepted 7 December 2026 |
@@ -465,13 +495,17 @@ ENH-008 completion requires all acceptance criteria passed; all implementation s
 | Acceptance criteria E008-01–E008-07 | PASS |
 | Acceptance criteria E008-08–E008-17 | PASS — formally accepted 8 December 2026 |
 | Acceptance criteria E008-18–E008-23 | PASS — formally accepted 9 December 2026 |
-| Acceptance criteria E008-24–E008-25 | PENDING final ENH-008 validation |
+| Acceptance criteria E008-24–E008-25 | PASS — accepted 9 December 2026 |
 | Independent ENH-008c validation | COMPLETE — 9 December 2026 |
-| ENH-008c commit | PENDING |
+| ENH-008c commit checkpoint | COMPLETE — 9 December 2026; `0870b4b` — ENH-008c: complete CLI integration, interaction, indexing and documentation; coordinator review PASS |
 | ENH-008a implementation and closure-record commit | COMPLETE — 4 December 2026; `e9ded99` — ENH-008a: implement and validate archive recognition and planning; coordinator review PASS |
 | ENH-008b implementation and closure-record commit | COMPLETE — 8 December 2026; `1ba83a4` — ENH-008b: implement and validate archive execution, reconciliation and recovery; 15 files changed, 4,441 insertions, 25 deletions; staged whitespace check PASS; post-commit working tree clean; development coordinator review PASS |
-| Final independent ENH-008 validation and overall closure | PENDING |
-| Integration and remote CI | PENDING |
+| Final independent ENH-008 validation | COMPLETE — 9 December 2026 |
+| PDF toolchain maintenance and User Guide acceptance | COMPLETE — 9 December 2026 |
+| Overall ENH-008 formal closure | COMPLETE — 9 December 2026 |
+| Final documentation and toolchain commit | PENDING |
+| Integration into main and remote CI verification | PENDING |
+| Integration completion record and branch cleanup | PENDING |
 
 No Git operation or implementation stage is authorised by this specification. Record actual stage closure, validation, commit, integration and CI evidence when separately authorised and completed.
 

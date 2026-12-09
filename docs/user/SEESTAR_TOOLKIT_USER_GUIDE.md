@@ -1258,7 +1258,12 @@ These are the archive preferences currently managed by the Toolkit:
 | `archive.hierarchy` | One or more unique path components chosen from `{target}`, `{location}`, `{session_end_date}` and `{telescope}`, in any order | `{target}/{location}/{session_end_date}` |
 | `archive.source_action` | `copy` or `move` | `copy` |
 | `archive.collision_policy` | `skip-identical`, `error` or `overwrite` | `skip-identical` |
-| `archive.observation_date_policy` | `start` to identify the observing night by its starting date, or `end` to identify it by its ending date | `end` |
+
+**Setting:** `archive.observation_date_policy`
+
+- **Accepted values:** `start` to identify the observing night by its starting date,
+  or `end` to identify it by its ending date
+- **Built-in default:** `end`
 
 For example, save copy as your preferred source action:
 
