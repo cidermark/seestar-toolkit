@@ -5,8 +5,8 @@
 | Item | Value |
 |---|---|
 | Enhancement | ENH-008 |
-| Revision | 18 |
-| Status | FORMAL CLOSURE COMPLETE — integration and remote CI PENDING |
+| Revision | 19 |
+| Status | FORMAL CLOSURE, INTEGRATION AND REMOTE CI COMPLETE — completion record publication PENDING |
 | Design approval date | 3 December 2026 |
 | Specification | `docs/development/change_documents/ENH-008/ENH-008_SPECIFICATION.md` |
 | Repository | cidermark/seestar-toolkit |
@@ -467,18 +467,32 @@ Evidence: `/private/tmp/enh008-pdf-toolchain-t8m04btp/completion-evidence.json`,
 
 The reported pre-existing Quick Start PDF/source timestamp discrepancy remains outstanding, outside ENH-008 scope and not a closure blocker; existing validation safeguards remain applicable. Unchanged Quick Start SHA-256 values: Markdown `a9ad6207ba7d07d1ca40c737c020ff2ae8a307112dbd1e5cbb3f0b26269d9710`, PDF `a846baaed22ed1284c4d5b6b1a1b5b2ec830e3819d99ade5e11beeea0bd86b13`, manifest `027e9cf25f60d9717c4c9c514fb97c7584919d18a913ba728d0d13ded072bacc`.
 
+### Integration and remote CI completion record
+
+The coordinator accepted the final documentation and toolchain commit, integration, remote push and remote CI evidence. Overall ENH-008 formal closure remains dated **9 December 2026**, with all 25 acceptance criteria PASS. Earlier records describe their historical pending checkpoints.
+
+The final commit `354a20f docs: complete ENH-008 formal closure and regenerate User Guide PDF` changed seven files, with 161 insertions and 39 deletions. Staged whitespace checks passed and the post-commit working tree was clean. The five ENH-008 commits in chronological order are `c566092` (approved specification), `e9ded99` (ENH-008a recognition and planning), `1ba83a4` (ENH-008b execution, reconciliation and recovery), `0870b4b` (ENH-008c CLI integration, interaction, indexing and documentation), and `354a20f` (formal closure and User Guide PDF regeneration).
+
+On **9 December 2026**, main was fast-forwarded from `884f3e0` to `354a20f`, integrating all five commits. The integration changed 35 files with 9,972 insertions and 58 deletions, had no merge conflicts, and left a clean working tree. Push to `origin/main` succeeded. The feature branch remains intact pending cleanup.
+
+The [Distribution validation workflow, run 48324305241](https://github.com/cidermark/seestar-toolkit/actions/runs/48324305241), was triggered by a push to main and validated `354a20f6b24c1c7650e15e16fd55dbc70773ad3f`. It completed successfully on 9 December 2026 in 12 minutes 9 seconds; the coordinator accepted the evidence on **10 December 2026**. All macOS arm64 candidate jobs passed: Python 3.11 job `148375090425`, Python 3.12 job `148375089849`, Python 3.13 job `148375090481`, and Python 3.14 job `148375090263`.
+
+Every reported validation step succeeded: release-relevant runner verification, declared test and build dependency installation, public fixture and history checks, full test suite, Ruff, applicable formatting, incremental whitespace, distribution building and inspection, isolated installation smoke tests, and verification that tracked files were not modified. The coordinator reviewed the complete JSON output of `gh run view 48324305241 --repo cidermark/seestar-toolkit --json headSha,status,conclusion,jobs`. No remote test count is inferred; the separately accepted local regression result remains 1,666 passed.
+
+Preparation of this integration completion record is COMPLETE. Its commit and push, remote CI verification of that commit, feature branch cleanup and Enhancement Inventory update remain PENDING.
+
 ## 10. Formal closure requirements
 
 ENH-008 completion requires all acceptance criteria passed; all implementation stages formally closed; independent validation completed; the full regression suite passed; existing archive, conversion and index rebuilding behaviour preserved; user documentation and CHANGELOG updated; formal closure recorded in this specification; integration into `main`; successful remote CI across supported Python versions; and a clean working tree.
 
-The coordinator accepted formal enhancement closure on 9 December 2026. The integration, remote verification and clean-tree requirements above remain outstanding for completion of the subsequent integration checkpoint.
+The coordinator accepted formal enhancement closure on 9 December 2026. Integration and remote verification of `354a20f` are complete; publication and remote verification of this subsequent completion record remain pending.
 
 ## 11. Approval and closure record
 
 | Item | Status |
 |---|---|
 | Design decisions and stage plan | APPROVED — 3 December 2026 |
-| Specification | Revision 18; D13, D14 and D15 design approved 7 December 2026; D16 and D17 approved 8 December 2026 |
+| Specification | Revision 19; D13, D14 and D15 design approved 7 December 2026; D16 and D17 approved 8 December 2026 |
 | ENH-008a | COMPLETE — formally accepted by the development coordinator on 4 December 2026 |
 | ENH-008b overall | COMPLETE — formally accepted by the development coordinator on 8 December 2026 |
 | ENH-008b Step 1 | COMPLETE — coordinator accepted 7 December 2026 |
@@ -503,9 +517,14 @@ The coordinator accepted formal enhancement closure on 9 December 2026. The inte
 | Final independent ENH-008 validation | COMPLETE — 9 December 2026 |
 | PDF toolchain maintenance and User Guide acceptance | COMPLETE — 9 December 2026 |
 | Overall ENH-008 formal closure | COMPLETE — 9 December 2026 |
-| Final documentation and toolchain commit | PENDING |
-| Integration into main and remote CI verification | PENDING |
-| Integration completion record and branch cleanup | PENDING |
+| Final documentation and toolchain commit | COMPLETE — `354a20f`, 9 December 2026 |
+| Integration into main and remote push | COMPLETE — `354a20f`, 9 December 2026 |
+| Remote CI verification of `354a20f` | COMPLETE — accepted 10 December 2026 |
+| Integration completion record prepared | COMPLETE |
+| Integration completion record commit and push | PENDING |
+| Remote CI verification of integration-record commit | PENDING |
+| Feature branch cleanup | PENDING |
+| Enhancement Inventory update | PENDING |
 
 No Git operation or implementation stage is authorised by this specification. Record actual stage closure, validation, commit, integration and CI evidence when separately authorised and completed.
 
