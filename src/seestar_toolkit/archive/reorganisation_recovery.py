@@ -29,7 +29,11 @@ from .reorganisation_safety import ArchiveBoundaries, capture_plan_evidence, ins
 
 
 def _manifest(path):
-    inventory = inventory_observation(path)
+    return _inventory_manifest(inventory_observation(path))
+
+
+def _inventory_manifest(inventory):
+    """Serialise the historical manifest from one successful acquisition."""
     if inventory.failures:
         raise ValueError(str(inventory.failures))
     return [
@@ -197,7 +201,8 @@ def _source_continuity(saved, source_root, destination_root):
     if not actual.is_relative_to(source_root) or not dest.is_relative_to(destination_root):
         raise ValueError("Recovery paths escape roots")
     resolutions = {r["source"]: r for r in saved["resolutions"]}
-    remaining = _manifest(actual) if actual.exists() else []
+    inventory = inventory_observation(actual) if actual.exists() else None
+    remaining = _inventory_manifest(inventory) if inventory is not None else []
     original = {e["path"]: e for e in saved["manifest"]}
     if any(e != original.get(e["path"]) for e in remaining):
         raise ValueError("Remaining source differs from original evidence")
@@ -215,7 +220,7 @@ def _source_continuity(saved, source_root, destination_root):
             and not _matches(destination_root, target, entry)
         ):
             raise ValueError("Missing source lacks verified destination evidence")
-    return actual, resolutions, remaining, original
+    return actual, resolutions, remaining, original, inventory
 
 
 def _destination_complete(saved, resolutions, destination_root):
@@ -247,9 +252,11 @@ def _operation_publication_requirements(data):
         src, dest = Path(saved["source"]), Path(saved["destination"])
         group = dest.parent
         try:
-            actual, resolutions, remaining, _ = _source_continuity(
+            actual, resolutions, remaining, _, inventory = _source_continuity(
                 saved, roots.source_root, roots.destination_root
             )
+            # Preflight evidence never crosses capability probes or recovery.
+            del inventory
             if not actual.exists() or (
                 saved["status"] == "complete"
                 and _destination_complete(saved, resolutions, roots.destination_root)
@@ -498,12 +505,14 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
             marker = src if src.name.endswith("_copied") else src.with_name(src.name + "_copied")
             actual = src if src.exists() else marker
             try:
-                actual, resolutions, remaining, original = _source_continuity(
+                actual, resolutions, remaining, original, inv = _source_continuity(
                     saved, source_root, destination_root
                 )
                 # Only start_reorganisation supplies a current in-memory plan.
                 # Persisted pending status alone never establishes freshness.
                 fresh = plan is not None
+                if not fresh:
+                    inv = None
                 if fresh and (
                     saved["status"] != "pending"
                     or "report" in saved
@@ -577,7 +586,10 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 unknown = list(dest.rglob(".seestar-*")) if dest.exists() else []
                 if unknown:
                     raise ValueError(f"Retained artifacts require intervention: {unknown}")
-                inv = inventory_observation(actual)
+                # No mutation or user callback occurs between main continuity
+                # and this immediate preview. Resumption always acquires afresh.
+                if not (fresh and inv is not None and not inv.failures and inv.directory == actual):
+                    inv = inventory_observation(actual)
                 existing = (
                     next(o.existing_destination for o in plan.observations if o.source == src)
                     if plan is not None
@@ -603,6 +615,11 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 results.append(
                     RecoveryItem(src, dest, "intervention_required", diagnostic=str(error))
                 )
+            finally:
+                # Preview items are immutable; the inventory handoff ends here,
+                # including failures, early exits and interruption. It is never
+                # authority for group execution, reconciliation or source removal.
+                inv = None
         if not incoming:
             continue
         if any(

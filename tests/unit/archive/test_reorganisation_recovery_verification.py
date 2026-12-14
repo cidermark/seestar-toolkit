@@ -218,7 +218,7 @@ def test_inconsistent_fresh_state_requires_intervention(tmp_path, monkeypatch, c
             elif condition == "resolutions":
                 saved["resolutions"] = [dict(source="unexpected")]
             elif condition == "manifest":
-                return evidence[0], evidence[1], [], evidence[3]
+                return evidence[0], evidence[1], [], evidence[3], evidence[4]
             else:
                 raise ValueError("source continuity failed")
         return evidence
