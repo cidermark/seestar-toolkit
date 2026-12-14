@@ -26,6 +26,79 @@ from .reorganisation_inventory import inventory_observation, original_key, requi
 from .reorganisation_models import ObservationInventory, ReorganisationFailure
 
 
+def _inventory_stamp(path: Path) -> tuple | None:
+    """Rejection evidence only: never establishes current content identity.
+
+    Include the entire namespace (without following links) and ancestor identity
+    so additions, removals, replacement and observed mutations prevent reuse.
+    Failure to acquire this optional guard falls back to normal inventorying.
+    Access times are excluded because our own reads can change them.
+    """
+    entries = []
+
+    def record(entry: Path) -> int:
+        info = entry.lstat()
+        entries.append(
+            (
+                entry,
+                info.st_dev,
+                info.st_ino,
+                info.st_mode,
+                info.st_size,
+                info.st_mtime_ns,
+                info.st_ctime_ns,
+            )
+        )
+        return info.st_mode
+
+    def visit(entry: Path) -> None:
+        if stat.S_ISDIR(record(entry)):
+            for child in sorted(entry.iterdir()):
+                visit(child)
+
+    try:
+        require_plain_path(path)
+        for parent in reversed(path.parents):
+            record(parent)
+        if not stat.S_ISDIR(path.lstat().st_mode):
+            return None
+        visit(path)
+    except (OSError, ValueError):
+        return None
+    return tuple(entries)
+
+
+class _RecognitionContext:
+    """Successful immutable inventories owned by one synchronous source call.
+
+    Matching guards permit reuse of the *same analytical snapshot*, not a new
+    claim that filesystem content is current. Mandatory content verification is
+    still performed by inventory_observation on every acquisition. No candidate
+    decisions or FITS inspections are shared. Nothing escapes into revalidation
+    or recovery; the owner clears this context on both return and exception.
+    """
+
+    def __init__(self) -> None:
+        self._inventories: dict[Path, tuple[tuple, ObservationInventory]] = {}
+
+    def inventory(self, path: Path) -> ObservationInventory:
+        # Do not resolve: aliases and different lexical paths cannot share evidence.
+        if not path.is_absolute():
+            return inventory_observation(path)
+        before = _inventory_stamp(path)
+        previous = self._inventories.pop(path, None)
+        if before is not None and previous is not None and previous[0] == before:
+            self._inventories[path] = previous
+            return previous[1]
+        inventory = inventory_observation(path)
+        if not inventory.failures and before is not None and before == _inventory_stamp(path):
+            self._inventories[path] = (before, inventory)
+        return inventory
+
+    def clear(self) -> None:
+        self._inventories.clear()
+
+
 def is_observation_name(name: str) -> bool:
     """Use the shared archive observation-name rules, including copy markers."""
     return _is_observation_name(name)
@@ -96,8 +169,10 @@ def discover_archive(
     return directories, observations, indexes
 
 
-def inspect_observation(path: Path) -> RecognisedObservation:
-    inventory = inventory_observation(path)
+def inspect_observation(
+    path: Path, *, _context: _RecognitionContext | None = None
+) -> RecognisedObservation:
+    inventory = _context.inventory(path) if _context is not None else inventory_observation(path)
     failures = list(inventory.failures)
     lights, stacks, times = [], [], {"lights": [], "stacks": []}
     for item in sorted(
@@ -139,12 +214,14 @@ def inspect_observation(path: Path) -> RecognisedObservation:
     )
 
 
-def recognise_archive(root: Path, explicit: str | None = None) -> RecognisedArchive:
+def recognise_archive(
+    root: Path, explicit: str | None = None, *, _context: _RecognitionContext | None = None
+) -> RecognisedArchive:
     depth = len(_template_tokens(explicit)) + 1 if explicit is not None else None
     directories, paths, indexes = discover_archive(root, depth)
     if not paths:
         raise ValueError(f"No recognised Toolkit observations under {root}")
-    observations = tuple(inspect_observation(path) for path in paths)
+    observations = tuple(inspect_observation(path, _context=_context) for path in paths)
     evidence = {item.path: item.hierarchy_evidence for item in observations}
     tokens, _ = _identify(root, _Inventory(directories, paths, indexes, []), evidence, explicit)
     for item in observations:
@@ -158,19 +235,30 @@ def recognise_archive(root: Path, explicit: str | None = None) -> RecognisedArch
 
 
 def recognise_source(selection: Path, root: Path | None, explicit: str | None) -> RecognisedArchive:
+    context = _RecognitionContext()
+    try:
+        return _recognise_source(selection, root, explicit, context)
+    finally:
+        context.clear()
+
+
+def _recognise_source(
+    selection: Path, root: Path | None, explicit: str | None, context: _RecognitionContext
+) -> RecognisedArchive:
     require_plain_path(selection)
     if not selection.is_dir():
         raise ValueError(f"Source selection is not an existing directory: {selection}")
     # Missing structural markers do not remove an observation boundary. Only
     # an explicit, validated root and hierarchy can disambiguate such names.
     possible_boundaries = tuple(p for p in selection.parents if is_observation_name(p.name))
+    validated = None
     if possible_boundaries:
         if root is None or explicit is None:
             raise ValueError(
                 "Selection has an ambiguous observation ancestor; supply an "
                 "explicit source archive root and hierarchy"
             )
-        validated = recognise_archive(root, explicit)
+        validated = recognise_archive(root, explicit, _context=context)
         hierarchy_paths = {root}
         for item in validated.observations:
             hierarchy_paths.update(p for p in item.path.parents if p.is_relative_to(root))
@@ -180,7 +268,11 @@ def recognise_source(selection: Path, root: Path | None, explicit: str | None) -
     if root is not None:
         if not selection.is_relative_to(root):
             raise ValueError("Source selection is outside the source archive root")
-        archive = recognise_archive(root, explicit)
+        archive = (
+            validated
+            if validated is not None
+            else recognise_archive(root, explicit, _context=context)
+        )
     else:
         # Before the root is established, every observation-like name is a
         # boundary, including damaged observations lacking structural markers.
@@ -196,7 +288,7 @@ def recognise_source(selection: Path, root: Path | None, explicit: str | None) -
             root = first.parents[depth]
             if not selection.is_relative_to(root):
                 raise ValueError("Selected parent contains nested Toolkit archives")
-            archive = recognise_archive(root, explicit)
+            archive = recognise_archive(root, explicit, _context=context)
         else:
             candidates = []
             for depth in range(1, 5):
@@ -206,7 +298,7 @@ def recognise_source(selection: Path, root: Path | None, explicit: str | None) -
                 if not selection.is_relative_to(candidate):
                     continue
                 try:
-                    identified = recognise_archive(candidate)
+                    identified = recognise_archive(candidate, _context=context)
                 except ValueError:
                     continue
                 score = sum(
