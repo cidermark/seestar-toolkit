@@ -1,0 +1,448 @@
+# BUG-004 — Excessive Archive Reorganisation Checksum Processing
+
+## 1. Document control
+
+| Item | Value |
+|---|---|
+| Identifier | BUG-004 |
+| Revision | 2 |
+| Status | APPROVED |
+| Current stage | BUG-004c — COMPLETE |
+| Overall status | ON HOLD |
+| Implementation | NOT AUTHORISED |
+| Date identified | 10 December 2026 |
+| Related enhancement | ENH-008 — Existing-Archive Reorganisation |
+| Specification | `docs/development/change_documents/BUG-004/BUG-004_SPECIFICATION.md` |
+| Repository | `cidermark/seestar-toolkit` |
+| Baseline | `main` and `origin/main` at `4242a2a859e501ed02467d1d27a67db5b380fb8e` |
+| Controlling workflow | `docs/development/SEESTAR_TOOLKIT_CONTROLLED_CHANGE_PLAYBOOK.md` |
+
+Revision 2 is dated 11 December 2026. Coordinator specification review passed;
+Mark explicitly approved Revision 2 on 11 December 2026. Revision 1 was approved by Mark: “I approve BUG-004
+Specification Revision 1.” Its document review and A01–A12 passed. BUG-004a
+is formally COMPLETE following acceptance of AR01–AR10. BUG-004b is formally
+COMPLETE on 11 December 2026. BUG-004c is COMPLETE as of 11 December 2026. BUG-004 overall is ON HOLD. Corrective implementation remains NOT AUTHORISED.
+
+ENH-008 was formally completed, independently validated, integrated into main
+and pushed. All 25 acceptance criteria passed; the full regression suite had
+1,666 passing tests. ENH-008 Revision 19 governs existing behaviour, safety,
+integrity and recovery contracts. BUG-004 is a separate controlled change and
+does not reopen ENH-008.
+
+## 2. Objective and scope
+
+Eliminate disproportionate checksum processing and redundant content
+verification during archive reorganisation while preserving all approved
+ENH-008 functionality, data integrity, filesystem safety and recovery
+guarantees. Processing must be proportionate to the work required; performance
+improvements must not weaken safety.
+
+Included:
+
+- Recovery completion checksum amplification and unnecessary recovery
+  completion checks.
+- Redundant observation inventories and file-content verification.
+- Unnecessary repeated processing across planning, execution and recovery.
+- Secondary performance inefficiencies where evidence demonstrates material
+  benefit.
+- Measurable performance acceptance criteria and performance regression tests.
+- Preservation of all approved ENH-008 contracts.
+
+Excluded:
+
+- General FITS metadata extraction optimisation, which remains ENH-010.
+- New reorganisation functionality, archive hierarchy changes and
+  conflict-resolution policy changes.
+- Unrelated refactoring, weakening mandatory checksum verification or
+  source-deletion safeguards, and persistent checksum caches without separate
+  approval.
+
+Repeated FITS inspection optimisation is deferred to ENH-010. Not all
+repeated verification is assumed redundant: fresh verification may be necessary
+at safety boundaries.
+
+## 3. Real-world evidence and accepted investigation
+
+ENH-008 real-world Test 4 involved two source observations, 320 source regular
+files, 268 identical files requiring no transfer, 52 regular files and three
+directories requiring transfer, no conflicts and no destination renumbering.
+The source archive was approximately 7.1 GB and the existing destination
+archive approximately 13 GB. Execution took approximately 15 minutes, including
+approximately five minutes after the destination directory appeared complete.
+The operation reported functional success, including source markers and removal
+of the recovery record. A subsequent native macOS `cp -pr` copy of the M 42
+observation completed within approximately one second. This is contextual
+evidence, not a directly equivalent performance comparison.
+
+The accepted initial investigation confirmed that `_matches()` in
+`src/seestar_toolkit/archive/reorganisation_recovery.py` calls
+`inventory_observation(path.parent)` when verifying an individual regular file.
+That recursively inventories and hashes every regular file in the parent
+subtree. `_destination_complete()` invokes `_matches()` for each manifest
+entry, causing quadratic checksum processing. The completion check is also
+invoked for fresh pending operations before checking whether the saved
+observation status is complete.
+
+For the M 27 observation, 268 regular files included 230 light FITS files in
+one directory; the observation totalled 6,737,731,219 bytes. The calculated
+recovery completion workload was 53,643 hashes and 921,335,770,258 logical
+checksum bytes. A conservative total execution estimate was at least 61,683
+file hashes and approximately 1.12 TB of logical checksum reads, while actual
+file content requiring transfer was zero bytes. These are calculated workloads
+supported by source inspection and fixture structure, not measured physical
+disk activity or runtime profiling results.
+
+Additional confirmed findings were repeated full-observation inventories,
+repeated planning and execution revalidation, repeated candidate-root
+recognition, multiple checksums within individual file verification, repeated
+filesystem capability probes, significant post-transfer content verification,
+repeated FITS metadata extraction that loads pixels, and potential quadratic
+in-memory final owner lookup. Recovery record serialisation was not identified
+as a likely primary cause. Destination index rebuilding was ruled out because it
+was skipped during the unattended operation. The quadratic recovery completion
+check occurs before reconciliation and must not be attributed directly to the
+observed final five-minute period. The exact contribution of each processing
+phase to elapsed time remains unmeasured.
+
+## 4. Decision register and approved corrective design
+
+D01 and D02 remain AGREED: two specification revisions and temporary,
+non-invasive instrumentation outside tracked files. D03–D07 and D09 are AGREED
+as detailed below. D08 is SUPERSEDED by D09. These decisions are approved;
+Revision 2 was approved on 11 December 2026.
+
+### D03a — Direct recovery verification
+
+Use root-aware exact-path inspection through the existing safe inspection helper
+for individual recovery entries. Preserve regular-file SHA-256, exact stored
+symbolic-link target checks, plain-directory checks, containment, descriptor
+safety, caller-specific failure and intervention handling, and all genuine
+whole-tree checks. Do not hash siblings or recursively inventory a parent for an
+individual entry. Persisted manifest fields remain unchanged. Translate expected
+inspection failures into non-matches; do not suppress programming errors.
+
+### D03b — Fresh-operation completion bypass
+
+Omit the initial recovery-completion scan only with trusted fresh execution
+provenance, pending observation status, no ready report, no recorded resolutions,
+successful current source continuity and exact remaining/original manifest
+equality. Pending status alone is insufficient. Reject inconsistent fresh
+checkpoint states. Preserve all resumed-operation completion checks and recovery
+safeguards; normal execution verification remains mandatory.
+
+### D04a–D04c — Bounded inventory and checksum reuse
+
+U01 eliminates duplicate same-root explicit recognition. U02 shares successful
+immutable observation inventories inside one bounded recognition context.
+Preserve independent candidate discovery, hierarchy validation, scoring,
+ambiguity handling, failures and recognition boundaries. Failed inventories and
+candidate-specific decisions are not shared; discard the context at recognition
+exit and establish a fresh context for execution revalidation. Known path or
+namespace changes invalidate affected evidence. Do not treat metadata equality
+as proof of unchanged content.
+
+U04 retains the successful immutable inventory from the current main source
+continuity call and derives the remaining manifest from that same inventory.
+Use it only for immediate preview construction if all eight conditions hold:
+
+1. Trusted fresh execution provenance.
+2. Pending observation status.
+3. No ready report.
+4. No recorded resolutions.
+5. Successful main source continuity.
+6. Exact remaining/original manifest equality.
+7. Successful inventory associated with the same actual observation path.
+8. No intervening mutation or callback.
+
+Preserve manifest serialisation and failure diagnostics, observation-relative
+path interpretation and local evidence ownership. Invalidate the handoff on
+exit, interruption, path change, known mutation, callback, continuity failure or
+loss of eligibility. Reject inconsistent fresh checkpoint states. Retain fresh
+inventory acquisition for resumed and all other non-eligible applicable paths.
+Do not reuse operation-wide preflight continuity across probes or artifact
+recovery; never carry reusable evidence across invocations.
+
+U03, U05 and U06 are deferred. U07–U12 remain protected; U13, an invocation-wide
+cache, is rejected. Mandatory boundaries: no persistent checksum cache, no
+metadata-only substitution for mandatory SHA-256, no stale evidence, no recovery
+carry-over of reusable evidence, no weakened execution revalidation, no weakened
+source deletion safeguards and no changes to approved ENH-008 behaviour.
+Fresh current checks remain mandatory at protected verification boundaries.
+
+### D05a–D05d — Secondary scope
+
+D05a: construct one observation-local owner index before final verification.
+Preserve deepest matching lexical ancestor, first result record for duplicate
+source paths, exclusion of destination-only records, existing missing-owner
+behaviour, verification order, all filesystem and integrity checks and immediate
+pre-deletion verification. Do not resolve filesystem paths for lookup. Expected
+record-processing complexity is O(R + E × D), instead of O(E × R), with R
+reconciliation records, E verification entries and D path depth. This is an
+in-memory change and carries no checksum saving. The potential missing-owner
+AttributeError is a separate investigation candidate outside BUG-004; no new BUG
+identifier is assigned.
+
+D05b: defer repeated FITS inspection optimisation to ENH-010. D05c: preserve
+existing capability probes and recovery-record serialisation and writes. D05d:
+exclude changes to ancestor-root search boundaries.
+
+### D06 — Performance acceptance
+
+AC01–AC20 in section 7 are mandatory. Comparative limits are specific to the
+accepted fixtures, not universal limits. The 35N ceiling excludes additional
+predicted U01/U02 savings. The minimum combined checksum reduction against the
+accepted 29,568 baseline is approximately 73.48%; corrected performance has not
+yet been measured.
+
+### D07 and D09 — Staging, control and fixtures
+
+D07a–D07f govern the four implementation and three independent validation
+sub-stages, checkpoints and user-controlled real-world execution in section 9.
+D09 preserves the original `test-4_pre` fixture and uses a fresh disposable
+`test-4_post` for each separately authorised real-world test. D08, the earlier
+proposal to preserve both directories permanently, is superseded.
+
+## 5. Accepted profiling decisions and history
+
+All P-D01–P-D11 are AGREED and closed:
+
+| Decision | Accepted decision |
+|---|---|
+| P-D01 | Preserve all profiling evidence, including unsuccessful attempts, original fixtures, manifests, instrumentation and reports. |
+| P-D02 | Investigate ancestor-root recognition and profiling isolation read-only. |
+| P-D03 | Correct the outcome checker to use actual digest input accounting, not a fixed one-MiB assumption. |
+| P-D04 | Establish a consistent, reproducible, isolated comparative environment. |
+| P-D05 | Retain the cumulative 300-second external execution budget, including prior attempts. |
+| P-D06 | Use controlled four-candidate ancestor enclosures without changing production recognition. |
+| P-D07 | Preserve original evidence and create fresh independent copies of P01–P03. |
+| P-D08 | Authorise one additional P01 because the earlier successful operation was insufficiently isolated; this explicitly excepts the original one-execution rule. |
+| P-D09 | Attribute checksums by path to fixture-local, external or unattributed processing; account for actual digest bytes without extra measurement-only reads. |
+| P-D10 | Require zero external and zero unattributed checksums in the successful comparison. |
+| P-D11 | Separate preparation and self-validation from execution; execute only after a separately reviewed and authorised checkpoint. |
+
+The initial P01 CLI attempt failed because `--config` preceded `reorganise`;
+no reorganisation occurred, no retry or P02/P03 run followed, and external time
+was 0.396679042 seconds. The accepted resolution placed `--config` after
+`reorganise` in the normal CLI argument vector.
+
+The second P01 reorganisation succeeded, but its outcome checker incorrectly
+assumed every checksum processed one MiB. Independent verification confirmed
+source preservation, the `_copied` marker, unchanged destination and recovery
+cleanup, with no transfer, conflict or renumbering. Its overall 3,543 checksums,
+3,088,590,303 logical bytes and 3.895025750 seconds included external processing;
+original instrumentation did not record exact external paths. Initial planning
+was 1,623 checksums, 1,075,324,383 bytes and 2.686914417 seconds. Recovery
+completion was 1,024 checksums, 1,073,741,824 bytes and 0.550815042 seconds;
+subsequent source inspection established that recovery work was fixture-local.
+The overall result is excluded from the controlled comparison; recovery values
+remain corroborating historical evidence. P02 and P03 had not run. Cumulative
+external execution expenditure at that point was 4.629929333 seconds.
+
+BUG-004b.1 investigated recognition read-only. Normal CLI recognition evaluates
+up to four ancestor candidates and recursively discovers/inventories observations
+before selection. The original layout allowed unrelated content under broader
+candidates. The accepted resolution used independent four-candidate enclosures,
+with fixtures, configuration, recovery records, instrumentation and results
+outside candidate enclosures; production recognition remained unchanged.
+Representative source: `NEW_ROOT/Pxx/a/b/source/M 42/observation_01`;
+destination: `NEW_ROOT/Pxx/a/b/destination/S50_B90071DF/M 42/observation_01`.
+BUG-004b.1 is COMPLETE.
+
+BUG-004b.2a prepared fresh independent fixtures. The original preparation
+manifest contained 488 entries. An instrumentation self-test initially failed
+because a reference exception operation ran under the patched hashlib observer,
+creating an unintended unfinished zero-byte digest. It was a harness self-test
+failure, not a production failure; no comparison ran. The accepted continuation
+moved reference operations outside the observer without weakening assertions.
+ST01–ST14 and assertions A–R passed: seven digests started, five completed, one
+failed, one incomplete, 84 input bytes. The checker accepted nonuniform digest
+sizes and rejected inconsistent, external, unattributed, failed and incomplete
+accounting. No execution budget was consumed.
+
+The remaining preparation manifest contained 42 entries; PP01–PP30 passed,
+with PP16 establishing readiness rather than completed execution. Read-only
+preflight confirmed CLI vectors, recognition, unsuitable candidate rejection,
+no enclosure escapes, identical content, zero external/unattributed checksums
+and no fixture mutations. Preparation checksum counts P01/P02/P03 were
+256/512/1,024 and are excluded from comparative totals. Seven controller
+self-tests passed, including ordering, independent verification, stop
+conditions, exclusive execution markers and budget enforcement. BUG-004b.2a is
+COMPLETE; execution followed separate authorisation.
+
+## 6. Accepted comparative baseline and limitations
+
+BUG-004b.2b is COMPLETE. One approved normal CLI copy execution per fresh
+fixture ran sequentially, each followed by independent outcome verification.
+Source hierarchy was `{target}` and destination hierarchy
+`{telescope}/{target}`. Each fixture contained one recognised observation with
+identical source/destination content, no content transfer, conflict or
+renumbering. BP01–BP19 and CE01–CE28 passed.
+
+| Measurement | P01 | P02 | P03 |
+|---|---:|---:|---:|
+| Regular files, each 1 MiB | 32 | 64 | 128 |
+| Overall checksums | 2,176 | 6,400 | 20,992 |
+| Recovery-completion checksums | 1,024 | 4,096 | 16,384 |
+| Overall logical bytes | 2,281,701,376 | 6,710,886,400 | 22,011,707,392 |
+| Overall logical GiB | 2.125 | 6.25 | 20.5 |
+| Recovery logical GiB | 1 | 4 | 16 |
+| CLI elapsed seconds | 1.590910500 | 4.409735791 | 14.196072542 |
+| Recovery elapsed seconds | 0.657527875 | 2.577513583 | 10.418429833 |
+| External elapsed seconds | 1.972151167 | 4.774692000 | 14.581115459 |
+| Inventory calls | 54 | 86 | 150 |
+| Capability probes | 8 | 8 | 8 |
+| Recovery writes | 4 | 4 | 4 |
+| FITS inspections | 10 | 10 | 10 |
+
+Combined: 224 MiB payload, 29,568 overall checksums, 28.875 GiB logical input,
+21,504 recovery checksums and 21 GiB recovery logical input. There were zero
+external, unattributed, failed or incomplete checksum operations; digest starts,
+completions and exclusive phase accounting reconciled. Independent outcome
+checks confirmed source preservation and markers, unchanged destination content
+and metadata, recovery cleanup, skipped index rebuilding and no unintended
+changes. The historical P01 recovery count and input matched corrected P01.
+
+For these fixtures, recovery counts measured N², overall counts N² + 36N and
+inventory calls N + 22. Inclusive phase patterns were initial planning 8N,
+execution revalidation 2N, source continuity 2N, source stability 3N,
+reconciliation 10N and final leaf verification 4N. These overlap and must not be
+added. Elapsed times corroborate workload findings but do not establish
+complexity independently.
+
+The cumulative external budget was 300 seconds: 4.629929333 seconds historical,
+21.327958626 seconds corrected series, 25.957887959 seconds total and
+274.042112041 seconds unused. There was no timeout or unauthorised retry; unused
+budget does not authorise additional profiling.
+
+Historical evidence locations, recorded without re-verification here:
+
+- Original workspace: `/private/tmp/bug004b-1co8c6co`.
+- Corrected workspace: `/private/tmp/bug004b2a-c2itt5rz`.
+- Self-test continuation: `/private/tmp/bug004b2a-c2itt5rz/selftest-cont-1eunu9jm`.
+- Preparation and driver: `/private/tmp/bug004b2a-c2itt5rz/remaining-prep-_no3qo6_`.
+- Accepted results: `remaining-prep-_no3qo6_/results/P01`, `P02` and `P03`.
+- Analysis: `remaining-prep-_no3qo6_/execution-analysis/MEASUREMENTS.txt` and `SHA256SUMS.txt`.
+
+The execution manifest contained 29 entries and was verified; original
+preparation evidence remained preserved. Source verification accounted for the
+expected `_copied` rename. A reporting-only old-path handling issue was corrected
+without harness changes or another run. All 300 baseline repository file hashes
+remained unchanged during profiling.
+
+Logical checksum input is not measured physical disk reading. Attribution and
+bookkeeping overhead was not quantified, cache effects were not isolated, and the
+series has one controlled execution per fixture size. Timings are corroborating
+rather than statistical benchmarks. Owner lookup and the surrounding final
+verification loop were not independently timed. Synthetic fixtures do not
+establish full-sized FITS inspection costs. No corrected implementation has been
+measured and no real-world corrected time can be reliably predicted. Corrective
+ceilings are source-derived acceptance requirements, not measured results.
+
+## 7. Mandatory acceptance criteria
+
+All AC01–AC20 must pass before formal BUG-004 closure.
+
+| ID | Requirement |
+|---|---|
+| AC01 | At most one checksum per visited regular file in an individual recovery-completion scan; no sibling hashing or parent inventory. |
+| AC02 | Zero initial recovery-completion checksums for eligible fresh operations. |
+| AC03 | Linear recovery-completion checksum scaling for equivalent successful complete scans. |
+| AC04 | Overall comparative checksum workload at most 35N: P01 1,120; P02 2,240; P03 4,480; total 7,840. |
+| AC05 | Maximum comparative logical input: P01 1.09375 GiB; P02 2.1875 GiB; P03 4.375 GiB; total 7.65625 GiB. |
+| AC06 | Overall comparative workload within the linear 35N ceiling; eliminate identified quadratic checksum amplification and explain remaining nonlinear processing. |
+| AC07 | Eliminate duplicate same-root recognition where U01 applies. |
+| AC08 | Construct each reusable successful observation inventory once per valid U02 recognition context. |
+| AC09 | Eliminate exactly one redundant inventory pass for eligible U04 fresh preparation. |
+| AC10 | Eliminate repeated full reconciliation-result searches during final verification; demonstrate one index per applicable observation, path-depth-bounded lookup and equivalent ownership. |
+| AC11 | Repeat the accepted comparative profiling series using equivalent fresh fixtures, CLI route, instrumentation methodology, isolation and independent outcome checks. |
+| AC12 | Repeat real-world Test 4 with a fresh disposable fixture; record and assess elapsed time without a fixed threshold. Investigate disappointing performance before formal closure. |
+| AC13 | All existing repository tests pass. |
+| AC14 | All approved BUG-004 regression tests pass. |
+| AC15 | Ruff checks pass. |
+| AC16 | All applicable ENH-008 acceptance requirements remain satisfied. |
+| AC17 | Recovery interruption and resumption behaviour remains correct. |
+| AC18 | Final verification and immediate pre-deletion safeguards remain intact. |
+| AC19 | Real-world Test 4 produces expected archive contents, markers, metadata and recovery outcomes. |
+| AC20 | No unauthorised behavioural, configuration or recovery-record format changes. |
+
+## 8. Required regression coverage
+
+D03: test file/directory/link matching, missing and changed objects, unsupported
+and unreadable content, parent and symlink substitution, descriptor failures,
+whole-tree unexpected content, version/replacement callers, fresh bypass
+preconditions, interruption windows, pending resumed records, copy/move,
+markers, record cleanup and deterministic per-entry checksum counts.
+
+D04: test U01/U02 candidate enumeration, ranking, ties, hierarchy, failures and
+diagnostics, immutable evidence ownership and context lifetime; count
+inventories/checksums; require fresh execution revalidation and resumed evidence.
+For U04 test all eight eligibility conditions, exact manifest serialisation and
+failure diagnostics, fresh copy/move, non-eligible/resumed fallback, partial
+moves, source changes, interaction, final verification and deletion safeguards.
+Count the one avoided inventory and hashes without conflating descriptor hashes.
+
+D05a: compare indexed selection with the existing rule for exact, nested,
+overlapping, duplicate and missing owners, destination-only records, versioned
+and merged placements and ignored links. Preserve verification ordering and
+failure behaviour, final verification and immediate deletion checks. Assert one
+index construction and path-depth-bounded lookup with deterministic operation
+counts. Preserve all existing tests and ENH-008 acceptance boundaries.
+
+## 9. Stages, fixture protection and pause
+
+| Stage | Authorisation and closure boundary |
+|---|---|
+| BUG-004a | COMPLETE — design/baseline preparation. |
+| BUG-004b.1, .2a, .2b | COMPLETE — recognition investigation, corrected preparation, accepted comparative series. BUG-004b formally COMPLETE 11 December 2026. |
+| BUG-004c | COMPLETE — corrective design closed 11 December 2026. |
+| Feature branch and specification checkpoint | Mandatory before implementation: `bug/BUG-004-excessive-checksum-processing`; approved specification commit required. All Git operations remain user-controlled. |
+| BUG-004d.1 | D03a/D03b recovery verification. |
+| BUG-004d.2 | U01/U02 recognition-phase reuse. |
+| BUG-004d.3 | U04 restricted fresh-only consolidation. |
+| BUG-004d.4 | S02 indexed owner lookup. |
+| BUG-004e.1 | Independent functional and safety regression. |
+| BUG-004e.2 | Controlled comparative performance validation. |
+| BUG-004e.3 | Controlled real-world performance validation. |
+| BUG-004f | Formal closure against all criteria. |
+| Integration | Separate integration, remote CI verification, branch cleanup and inventory registration. |
+
+Each implementation sub-stage requires separate formal authorisation, bounded
+implementation, evidence review, independent read-only diff review,
+user-controlled Git checkpoint and formal completion. One implementation commit
+per sub-stage excludes separate documentation commits. Each sub-stage runs
+focused new and relevant existing tests, Ruff and diff checks; run the full suite
+where risk warrants it, and mandatorily during final validation.
+
+Review profiling harness compatibility before corrected comparisons and preserve
+measurement equivalence. Mark executes the actual real-world Toolkit
+reorganisation; Codex may prepare fixtures and independently verify outcomes
+only under separate authorisation.
+
+Preserve `/Users/mark/tmp/Astro_Tests/ENH-008_testing/test-4_pre` as the protected
+original. Recreate `/Users/mark/tmp/Astro_Tests/ENH-008_testing/test-4_post` as
+a fresh disposable working copy only during separately authorised real-world
+validation; delete it after testing and analysis before the next test. Preserve
+all profiling evidence. The working fixture's earlier contents were used for
+manual copy testing and are not an untouched record of original execution.
+
+BUG-004 is ON HOLD. Work must not resume until Mark explicitly authorises
+resumption. The next stage upon resumption is the mandatory feature branch and
+approved specification commit checkpoint. Implementation remains NOT AUTHORISED;
+Git operations and real-world testing require separate authorisation.
+
+## 10. Approval and closure record
+
+| Item | Status |
+|---|---|
+| Revision 1 | APPROVED; coordinator review and A01–A12 PASS; explicit user approval recorded. |
+| BUG-004a | COMPLETE; AR01–AR10 accepted. |
+| BUG-004b | COMPLETE 11 December 2026; accepted profiling evidence above. |
+| D01–D07 and D09 | AGREED as supplied by Mark; D08 SUPERSEDED. |
+| Revision 2 | APPROVED — coordinator specification review PASS; explicit user approval 11 December 2026. |
+| BUG-004c | COMPLETE — 11 December 2026. |
+| BUG-004 overall | ON HOLD — explicit authorisation required to resume. |
+| Feature branch and specification checkpoint | PENDING explicit resumption and user-controlled Git gates. |
+| Implementation, independent validation and formal closure | NOT AUTHORISED; later separate stage gates apply. |
+| Integration, remote CI and cleanup | PENDING separate authorisation and evidence review. |
+
+End of specification.
