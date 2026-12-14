@@ -25,7 +25,7 @@ from .reorganisation_models import (
 )
 from .reorganisation_observations import _execute_prepared, _publication_capabilities, _rename
 from .reorganisation_preservation import DestinationCapabilities
-from .reorganisation_safety import ArchiveBoundaries, capture_plan_evidence
+from .reorganisation_safety import ArchiveBoundaries, capture_plan_evidence, inspect_path
 
 
 def _manifest(path):
@@ -38,20 +38,17 @@ def _manifest(path):
     ]
 
 
-def _matches(path, entry):
+def _matches(root, path, entry):
+    """Verify only this recorded entry, using current no-follow inspection."""
     try:
-        if entry["kind"] == "directory":
-            require_plain_path(path)
-            return path.is_dir()
-        inv = inventory_observation(path.parent)
-        item = next((i for i in inv.items if i.relative_path == Path(path.name)), None)
+        item = inspect_path(root, path)
         return (
-            item is not None
+            item.kind in {"file", "directory", "symlink"}
             and item.kind == entry["kind"]
             and item.sha256 == entry["sha256"]
             and item.link_target == entry["link_target"]
         )
-    except (OSError, ValueError):
+    except (OSError, ValueError, FoundationError):
         return False
 
 
@@ -212,16 +209,21 @@ def _source_continuity(saved, source_root, destination_root):
         if not target.is_relative_to(destination_root):
             raise ValueError("Resolution escapes destination")
         present = any(e["path"] == relative for e in remaining)
-        if not present and not (r and r["ignored"]) and not _matches(target, entry):
+        if (
+            not present
+            and not (r and r["ignored"])
+            and not _matches(destination_root, target, entry)
+        ):
             raise ValueError("Missing source lacks verified destination evidence")
     return actual, resolutions, remaining, original
 
 
-def _destination_complete(saved, resolutions):
+def _destination_complete(saved, resolutions, destination_root):
     src, dest = Path(saved["source"]), Path(saved["destination"])
     return all(
         resolutions.get(str(src / entry["path"]), {}).get("ignored")
         or _matches(
+            destination_root,
             Path(resolutions[str(src / entry["path"])]["destination"])
             if str(src / entry["path"]) in resolutions
             else dest / entry["path"],
@@ -249,7 +251,8 @@ def _operation_publication_requirements(data):
                 saved, roots.source_root, roots.destination_root
             )
             if not actual.exists() or (
-                saved["status"] == "complete" and _destination_complete(saved, resolutions)
+                saved["status"] == "complete"
+                and _destination_complete(saved, resolutions, roots.destination_root)
             ):
                 continue
             # Include recorded version placements as well as ordinary destinations.
@@ -438,7 +441,7 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 old_valid = (
                     (_manifest(backup) == artifact["old_contents"])
                     if artifact["old_kind"] == "directory"
-                    else _matches(backup, expected_old)
+                    else _matches(destination_root, backup, expected_old)
                 )
                 if not old_valid:
                     return finish(
@@ -498,6 +501,16 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                 actual, resolutions, remaining, original = _source_continuity(
                     saved, source_root, destination_root
                 )
+                # Only start_reorganisation supplies a current in-memory plan.
+                # Persisted pending status alone never establishes freshness.
+                fresh = plan is not None
+                if fresh and (
+                    saved["status"] != "pending"
+                    or "report" in saved
+                    or saved["resolutions"]
+                    or remaining != saved["manifest"]
+                ):
+                    raise ValueError("Inconsistent fresh recovery checkpoint")
                 if plan is None and dest.exists():
                     allowed = {e["path"]: e for e in saved["destination_manifest"]}
                     for entry in saved["manifest"]:
@@ -524,10 +537,14 @@ def _run(data, record, *, plan=None, decide=None, allow_reduced_publication=Fals
                         if target != dest / entry["path"]:
                             # Keep an authorised version placement only while its
                             # current content still agrees with the ready record.
-                            if os.path.lexists(target) and not _matches(target, entry):
+                            if os.path.lexists(target) and not _matches(
+                                destination_root, target, entry
+                            ):
                                 raise ValueError(f"Versioned destination changed: {target}")
                             recovered_destinations[actual / entry["path"]] = target
-                complete = _destination_complete(saved, resolutions)
+                complete = (
+                    False if fresh else _destination_complete(saved, resolutions, destination_root)
+                )
                 if saved["status"] == "complete" and complete:
                     results.append(
                         RecoveryItem(
