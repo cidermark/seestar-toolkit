@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 import stat
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -22,6 +22,7 @@ from .reorganisation_preservation import inspect_metadata, preserve_metadata, pr
 from .reorganisation_reconciliation import (
     Choice,
     Conflict,
+    ReconciledItem,
     ReconciliationResult,
     reconcile_contents,
 )
@@ -142,6 +143,27 @@ def _publication_capabilities(roots, observations):
             finally:
                 os.utime(descriptor, ns=(before.st_atime_ns, before.st_mtime_ns))
     return capabilities
+
+
+def _owner_index(items: Iterable[ReconciledItem]) -> dict[Path, ReconciledItem]:
+    """Index immutable results, retaining the first record for each lexical source."""
+    owners = {}
+    for item in items:
+        if item.source is not None:
+            owners.setdefault(item.source, item)
+    return owners
+
+
+def _find_owner(path: Path, owners: Mapping[Path, ReconciledItem]) -> ReconciledItem | None:
+    """Select the deepest lexical match without filesystem access or result scans."""
+    owner = owners.get(path)
+    if owner is not None:
+        return owner
+    for parent in path.parents:
+        owner = owners.get(parent)
+        if owner is not None:
+            return owner
+    return None
 
 
 def _execute_prepared(
@@ -288,30 +310,35 @@ def _execute_prepared(
                 # Verify all source leaves, including descendants of aggregated
                 # directory results, before any destructive source operation.
                 checks = []
-                for entry in before.items:
-                    path = obs.source / entry.relative_path
-                    owners = [i for i in result.items if i.source and path.is_relative_to(i.source)]
-                    owner = max(owners, key=lambda i: len(i.source.parts)) if owners else None
-                    ignored = owner is not None and owner.outcome == "ignored"
-                    target = (
-                        (owner.destination / path.relative_to(owner.source))
-                        if owner
-                        else obs.destination / entry.relative_path
-                    )
-                    if entry.kind != "directory" and not ignored:
-                        verified = verify_identical(roots, path, target, evidence[path])
-                        if verified.status is not FoundationStatus.IDENTICAL:
-                            raise OSError(f"Destination verification failed: {target}")
-                        if entry.kind == "file" and owner.outcome != "identical":
-                            cap = next(capabilities[p] for p in target.parents if p in capabilities)
-                            if (
-                                target.stat().st_mtime_ns
-                                != evidence[path].mtime_ns
-                                // cap.timestamp_quantum
-                                * cap.timestamp_quantum
-                            ):
-                                raise OSError(f"Mandatory destination mtime mismatch: {target}")
-                    checks.append((path, entry.kind, target, ignored, owner))
+                owners = _owner_index(result.items)
+                try:
+                    for entry in before.items:
+                        path = obs.source / entry.relative_path
+                        owner = _find_owner(path, owners)
+                        ignored = owner is not None and owner.outcome == "ignored"
+                        target = (
+                            (owner.destination / path.relative_to(owner.source))
+                            if owner
+                            else obs.destination / entry.relative_path
+                        )
+                        if entry.kind != "directory" and not ignored:
+                            verified = verify_identical(roots, path, target, evidence[path])
+                            if verified.status is not FoundationStatus.IDENTICAL:
+                                raise OSError(f"Destination verification failed: {target}")
+                            if entry.kind == "file" and owner.outcome != "identical":
+                                cap = next(
+                                    capabilities[p] for p in target.parents if p in capabilities
+                                )
+                                if (
+                                    target.stat().st_mtime_ns
+                                    != evidence[path].mtime_ns
+                                    // cap.timestamp_quantum
+                                    * cap.timestamp_quantum
+                                ):
+                                    raise OSError(f"Mandatory destination mtime mismatch: {target}")
+                        checks.append((path, entry.kind, target, ignored, owner))
+                finally:
+                    del owners
                 record(
                     "ready",
                     source=obs.source,
