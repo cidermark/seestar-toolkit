@@ -7,9 +7,9 @@
 | Identifier | BUG-004 |
 | Revision | 2 |
 | Status | APPROVED |
-| Current stage | BUG-004c — COMPLETE |
-| Overall status | ON HOLD |
-| Implementation | NOT AUTHORISED |
+| Current stage | BUG-004f — closure documentation in progress; coordinator review pending |
+| Overall status | Awaiting coordinator formal closure review |
+| Implementation | BUG-004d.1–d.4 completed and accepted |
 | Date identified | 10 December 2026 |
 | Related enhancement | ENH-008 — Existing-Archive Reorganisation |
 | Specification | `docs/development/change_documents/BUG-004/BUG-004_SPECIFICATION.md` |
@@ -21,7 +21,7 @@ Revision 2 is dated 11 December 2026. Coordinator specification review passed;
 Mark explicitly approved Revision 2 on 11 December 2026. Revision 1 was approved by Mark: “I approve BUG-004
 Specification Revision 1.” Its document review and A01–A12 passed. BUG-004a
 is formally COMPLETE following acceptance of AR01–AR10. BUG-004b is formally
-COMPLETE on 11 December 2026. BUG-004c is COMPLETE as of 11 December 2026. BUG-004 overall is ON HOLD. Corrective implementation remains NOT AUTHORISED.
+COMPLETE on 11 December 2026. BUG-004c is COMPLETE as of 11 December 2026. At that historical checkpoint BUG-004 was ON HOLD and corrective implementation was not authorised. Subsequent separately authorised work is recorded in section 11.
 
 ENH-008 was formally completed, independently validated, integrated into main
 and pushed. All 25 acceptance criteria passed; the full regression suite had
@@ -425,10 +425,10 @@ validation; delete it after testing and analysis before the next test. Preserve
 all profiling evidence. The working fixture's earlier contents were used for
 manual copy testing and are not an untouched record of original execution.
 
-BUG-004 is ON HOLD. Work must not resume until Mark explicitly authorises
-resumption. The next stage upon resumption is the mandatory feature branch and
-approved specification commit checkpoint. Implementation remains NOT AUTHORISED;
-Git operations and real-world testing require separate authorisation.
+At the BUG-004c checkpoint, BUG-004 was ON HOLD pending explicit resumption,
+the feature branch and specification checkpoint, and separate implementation
+authorisations. Subsequent authorised work is recorded in section 11. Git
+operations and real-world testing remain subject to separate authorisation.
 
 ## 10. Approval and closure record
 
@@ -440,9 +440,137 @@ Git operations and real-world testing require separate authorisation.
 | D01–D07 and D09 | AGREED as supplied by Mark; D08 SUPERSEDED. |
 | Revision 2 | APPROVED — coordinator specification review PASS; explicit user approval 11 December 2026. |
 | BUG-004c | COMPLETE — 11 December 2026. |
-| BUG-004 overall | ON HOLD — explicit authorisation required to resume. |
-| Feature branch and specification checkpoint | PENDING explicit resumption and user-controlled Git gates. |
-| Implementation, independent validation and formal closure | NOT AUTHORISED; later separate stage gates apply. |
+| BUG-004 overall at BUG-004c checkpoint | ON HOLD — subsequently resumed; see section 11. |
+| Feature branch and specification checkpoint | Completed subsequently; approved specification commit `1626c90c0072eaee54bc48675ce3461755f45063`. |
+| Implementation and independent validation | Separately authorised, completed and accepted; see section 11. Formal closure remains pending coordinator review. |
 | Integration, remote CI and cleanup | PENDING separate authorisation and evidence review. |
+
+## 11. Implementation, validation and closure review evidence
+
+Mark approved commencement of BUG-004f on 15 December 2026; documentation work
+resumed on 16 December 2026. The coordinator reviewed and accepted all
+implementation and validation stages and all 20 acceptance criteria. This
+record is prepared for coordinator formal closure review; BUG-004 is not yet
+formally declared complete. Revision 2 and its approved requirements and design
+decisions remain controlling. Earlier status and measurement statements describe
+their historical checkpoints and are superseded as current status by this record.
+
+### Implementation and independent validation
+
+| Stage | Accepted scope | Implementation commit |
+|---|---|---|
+| BUG-004d.1 | D03a/D03b recovery verification optimisation | `c4b7ed33faeaeccce948d690d36e46fd4ea9a9c2` |
+| BUG-004d.2 | U01/U02 recognition-phase inventory reuse | `63f0007d497d0ad2c5c54619a1c055818ff12293` |
+| BUG-004d.3 | U04 continuity-to-preview inventory reuse, restricted to eligible fresh preparation | `c9c00e32200d07e5c80abdf3e5917936b31e21b4` |
+| BUG-004d.4 | D05a final verification owner lookup | `2e53710a4853ffe6e212b3b802f8a6e682176a90` |
+
+BUG-004e.1 independent functional and safety validation, BUG-004e.2 comparative
+performance profiling and BUG-004e.3 real-world validation are complete and
+coordinator accepted. On Python 3.13.18, the baseline suite had 1,666 tests and
+the final suite passed 1,824, with no failures or skips and two expected
+duplicate-ZIP warnings. The 158 new regression cases comprise 58, 38, 39 and
+23 from d.1 through d.4 respectively. Ruff lint and formatting checks passed.
+Applicable ENH-008 functional, integrity, recovery and filesystem safety
+requirements were independently reviewed and accepted. These are prior accepted
+results; no tests or profiling were rerun for this documentation stage.
+
+### Comparative performance evidence
+
+The controlled comparison used fresh equivalent isolated P01/P02/P03 fixtures
+with 32/64/128 one-MiB regular files, the normal CLI route, equivalent digest
+instrumentation and independent outcome checks. The following are measured
+counts, digest input and elapsed time; reductions and 30N are calculated from
+the measured results.
+
+| Measure | Before | After | Reduction |
+|---|---:|---:|---:|
+| P01 checksum invocations | 2,176 | 960 | 55.88% |
+| P02 checksum invocations | 6,400 | 1,920 | 70.00% |
+| P03 checksum invocations | 20,992 | 3,840 | 81.71% |
+| Combined checksum invocations | 29,568 | 6,720 | 77.27% |
+| Combined logical checksum input | 28.875 GiB | 6.5625 GiB | 77.27% |
+| Inventory acquisitions | 290 | 48 | 83.45% |
+| Combined CLI elapsed | 20.196718833 s | 5.385889334 s | 73.33% |
+| Initial recovery-completion checksums | 21,504 | 0 | 100% |
+| Initial recovery-completion logical input | 21 GiB | 0 | 100% |
+
+The measured checksum workload is exactly 30N on these fixtures, within the
+35N ceiling. The identified quadratic recovery checksum amplification was
+eliminated. This does not establish linear complexity for all application work:
+source continuity retains a potentially quadratic in-memory comparison. Logical
+checksum input is not measured physical disk activity.
+
+### Real-world Test 4 evidence
+
+Fresh fixture reconstruction and readiness verification preceded the accepted
+run. Historical elapsed time was approximately 900 s; the accepted corrected
+run returned exit status 0, real 145.61 s, user 121.63 s and sys 22.69 s. The
+calculated improvement is approximately 6.18 times faster and 83.82% less
+elapsed time. The current workload included one additional 6,148-byte
+`.DS_Store`; the comparison is representative rather than strictly identical.
+Timing and exit status are the accepted execution report, not an independently
+authenticated terminal transcript.
+
+The operation involved two source observations and 321 regular files: 268
+identical, 53 requiring transfer, three descendant directories and 915,153,178
+bytes of transfer payload; there were zero conflicts and renumberings, two
+completed observations and two source `_copied` markers. M 27 had 268 identical
+files and no content transfers. M 42 created `observation_02` and preserved
+`observation_01`. Independent post-execution verification established that all
+321 source files were preserved, all 785 destination observation files were
+verified, all expected SHA-256 digests matched, and exact mandatory file mtimes
+and permission modes were preserved. Protected fixture contents and required
+metadata, existing indexes and out-of-observation content were preserved. The
+Test 4 recovery record was absent, the unrelated cancelled Test 5 record was
+unchanged, and there were no unexpected contents, renumberings, versions or
+temporary publication artifacts. AC12 and AC19 were formally accepted by the
+coordinator on 15 December 2026.
+
+### Acceptance dispositions
+
+Each criterion below is coordinator accepted **PASS**, based on the stated
+prior validation and the approved criteria in section 7.
+
+| ID | Supporting evidence |
+|---|---|
+| AC01 | d.1 recovery verification and its 58 regression cases cover per-entry hashing, matching and failure cases; at most one hash per visited regular file, without sibling inventory. |
+| AC02 | d.1 eligible fresh-operation coverage and measured P01–P03 initial completion counts of zero. |
+| AC03 | d.1 deterministic complete-scan checksum counts establish at most one hash per visited regular file and linear scan scaling. |
+| AC04 | P01/P02/P03 measured 960/1,920/3,840, total 6,720, below respective 1,120/2,240/4,480 and 7,840 ceilings. |
+| AC05 | Measured 0.9375/1.875/3.75 GiB, total 6.5625 GiB, below respective 1.09375/2.1875/4.375 and 7.65625 GiB ceilings. |
+| AC06 | Measured 30N under 35N; initial quadratic recovery checksum work eliminated. Potentially quadratic in-memory continuity comparisons remain. |
+| AC07 | d.2 recognition reuse regression coverage verifies duplicate same-root recognition elimination where U01 applies. |
+| AC08 | d.2 inventory-count and context-lifetime tests verify one reusable successful inventory per valid U02 context. |
+| AC09 | d.3 eligibility, fallback and inventory-count coverage verifies exactly one avoided pass for eligible U04 fresh preparation. |
+| AC10 | d.4 ownership equivalence and deterministic operation-count tests establish one local index and path-depth-bounded lookup, preserving verification safeguards. |
+| AC11 | e.2 repeated the accepted comparative series with equivalent fresh isolated fixtures, CLI route, instrumentation and independent outcome verification. |
+| AC12 | e.3 accepted fresh Test 4: 145.61 s versus approximately 900 s historically; no fixed threshold; coordinator acceptance 15 December 2026. |
+| AC13 | e.1 final regression suite: 1,824 passed, no failures or skips, including all pre-existing tests. |
+| AC14 | e.1 passed all 158 new BUG-004 regression cases across the four implementation stages. |
+| AC15 | e.1 Ruff lint and formatting checks passed. |
+| AC16 | e.1 independently reviewed and accepted applicable ENH-008 functional, integrity, recovery and filesystem safety requirements; e.3 verified real-world outcomes. |
+| AC17 | d.1 and d.3 interruption, resumption and non-eligible fallback regression cases passed in e.1. |
+| AC18 | d.3 and d.4 regression coverage and e.1 safety review retained final verification and immediate pre-deletion safeguards. |
+| AC19 | e.3 independent verification confirmed file digests, placement, markers, mandatory metadata, indexes and recovery outcomes; coordinator acceptance 15 December 2026. |
+| AC20 | Accepted implementation and e.1 scope review preserved approved behaviour, configuration and recovery-record format; e.2/e.3 independently checked outcomes. |
+
+### Evidence manifests and limitations
+
+The following SHA-256 values identify the evidence `SHA256SUMS.txt` manifests;
+all listed entries were verified during closure documentation review:
+
+- Comparative analysis: `/private/tmp/bug004e2b-analysis-83py2kkz/` — `715c8e55c496af97ee53f7d2f33de2d6e45318f96b065dc0c8f8caeb265a46c3`.
+- Reconstructed readiness: `/private/tmp/bug004e3a-reconstructed-7v0k7lr6/` — `e1a25718dca2b2190efb80c6c3417e777a28ebde347f8fd9f395fb5b4e7aab52`.
+- Independent outcome verification: `/private/tmp/bug004e3c-outcome-e1uj22jn/` — `fa4cddb989ee8721a2b85219da33219bfca5394e80de6efa2c5ac9577e6a5afd`.
+
+Earlier invalid and diagnostic executions are excluded from performance
+acceptance. Synthetic timings are single-run samples subject to instrumentation
+and filesystem caching effects. Best-effort metadata limitations remain
+unchanged; no mandatory metadata failure was identified. General FITS metadata
+optimisation remains deferred to ENH-010. The other approved deferred
+optimisation opportunities and investigation candidates, including U03/U05/U06
+and the missing-owner investigation candidate, remain as recorded in section 4;
+no new identifier is assigned. Integration, remote CI verification and branch
+cleanup remain separate pending stages, with no completion implied by this record.
 
 End of specification.
