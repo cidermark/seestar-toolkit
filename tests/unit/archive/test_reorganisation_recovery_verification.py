@@ -1,5 +1,6 @@
 """BUG-004 D03 exact-path verification and fresh-only completion workload."""
 
+import errno
 import hashlib
 import json
 import os
@@ -306,12 +307,18 @@ def test_real_parent_substitution_during_hash(tmp_path, monkeypatch, change):
 def test_descriptor_identity_failure_closes_descriptor(tmp_path, monkeypatch):
     target = tmp_path / "file"
     target.write_bytes(b"payload")
+    target_info = target.stat()
+    unrelated = tmp_path / "unrelated"
+    unrelated.write_bytes(b"unrelated payload")
     fstat, close = safety.os.fstat, safety.os.close
     opened, closed = [], []
 
     def replaced(fd):
         info = fstat(fd)
-        if safety.stat.S_ISREG(info.st_mode):
+        if safety.stat.S_ISREG(info.st_mode) and (info.st_dev, info.st_ino) == (
+            target_info.st_dev,
+            target_info.st_ino,
+        ):
             opened.append(fd)
             raise FoundationError(FoundationStatus.STALE_PLAN, target, "descriptor substituted")
         return info
@@ -320,10 +327,22 @@ def test_descriptor_identity_failure_closes_descriptor(tmp_path, monkeypatch):
         closed.append(fd)
         return close(fd)
 
-    monkeypatch.setattr(safety.os, "fstat", replaced)
-    monkeypatch.setattr(safety.os, "close", tracked_close)
-    assert not recovery._matches(tmp_path, target, entry())
+    with unrelated.open("rb") as unrelated_file:
+        unrelated_info = fstat(unrelated_file.fileno())
+        with monkeypatch.context() as guard:
+            guard.setattr(safety.os, "fstat", replaced)
+            guard.setattr(safety.os, "close", tracked_close)
+            assert os.fstat(unrelated_file.fileno()) == unrelated_info
+            assert not recovery._matches(tmp_path, target, entry())
+            assert os.fstat(unrelated_file.fileno()) == unrelated_info
+        assert safety.os.fstat is fstat
+        assert safety.os.close is close
     assert opened and all(fd in closed for fd in opened)
+    assert len(opened) == 1
+    for fd in opened:
+        with pytest.raises(OSError) as error:
+            fstat(fd)
+        assert error.value.errno == errno.EBADF
 
 
 @pytest.mark.parametrize("valid", [False, True])
