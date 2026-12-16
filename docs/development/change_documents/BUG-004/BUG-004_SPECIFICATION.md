@@ -7,8 +7,8 @@
 | Identifier | BUG-004 |
 | Revision | 2 |
 | Status | APPROVED |
-| Current stage | BUG-004f — closure documentation in progress; coordinator review pending |
-| Overall status | Awaiting coordinator formal closure review |
+| Current stage | Final integration documentation prepared; coordinator review pending |
+| Overall status | Formal closure, Integration Correction 1, integration and remote CI verification COMPLETE; review of this documentation pending |
 | Implementation | BUG-004d.1–d.4 completed and accepted |
 | Date identified | 10 December 2026 |
 | Related enhancement | ENH-008 — Existing-Archive Reorganisation |
@@ -572,5 +572,102 @@ optimisation opportunities and investigation candidates, including U03/U05/U06
 and the missing-owner investigation candidate, remain as recorded in section 4;
 no new identifier is assigned. Integration, remote CI verification and branch
 cleanup remain separate pending stages, with no completion implied by this record.
+
+## 12. Formal closure, integration and remote CI record
+
+BUG-004 was formally closed on **16 December 2026**. The formal closure commit
+is `0090202485fc6f4990e572090d804f68a0f81b07` (`docs: record BUG-004 formal
+closure`). It was fast-forward integrated into `main` and successfully pushed
+to `origin/main`. All 20 original acceptance criteria remain accepted. Section
+11 and earlier pending statements describe their historical checkpoints; the
+approved Revision 2 requirements, decisions, acceptance criteria, formal
+closure evidence and limitations remain intact.
+
+### Original remote validation and accepted investigation
+
+The original Distribution validation run, **49795809165**, tested the formal
+closure commit. Python 3.11.9 completed with **1,823 passed, 1 failed** and two
+accepted duplicate-ZIP warnings. The failing test was
+`test_descriptor_identity_failure_closes_descriptor`. Python 3.12, 3.13 and
+3.14 failed hosted-runner acquisition before test execution; independent GitHub
+capacity annotations attribute these failures to infrastructure, not test
+execution.
+
+The accepted investigation identified an overly broad patch of shared
+`os.fstat` in the test. Diagnostics confirmed interference with unrelated
+regular descriptors and pytest capture, and demonstrated correct production
+rejection and actual descriptor closure. The exact remote caller of `fstat(6)`
+remains unconfirmed: the residual uncertainty in I02 was explicitly accepted.
+The remaining investigation criteria were accepted. The evidence justified no
+production, dependency or workflow correction. No additional BUG identifier
+was required.
+
+Investigation evidence: `/private/tmp/bug004-ci-investigation-ya6zbg/`, including
+`INVESTIGATION_REPORT.txt` and its verified `SHA256SUMS.txt` manifest.
+
+### Integration Correction 1
+
+The approved test-only correction is commit
+`ddb94f83b6bb4db0d788d6643a4fbf812c5487c3` — `BUG-004: isolate descriptor
+identity failure test`. It changed only
+`tests/unit/archive/test_reorganisation_recovery_verification.py`: 23 insertions
+and 4 deletions. Production source, dependencies and workflow configuration
+were unchanged.
+
+The test injects the fault only for the target device and inode, delegates
+unrelated descriptor operations, and scopes the patches with a monkeypatch
+context. The original functions are restored before closure assertions. The
+original assertions are preserved, actual descriptor closure is verified with
+`EBADF`, and exactly one intended fault injection is asserted. An isolation
+assertion detects the original broad-patch defect. The test count is unchanged.
+
+Implementation evidence is in `/private/tmp/bug004-integration-correction1-85alzo/`;
+independent review and validation evidence is in
+`/private/tmp/bug004-independent-correction1-5w0vcb65/`. Each directory's
+`SHA256SUMS.txt` manifest was verified. Independent criteria **IC01–IC14 all
+PASS**: baseline and scope, target isolation, delegation, restoration, rejection
+and closure, preserved assertions, capture modes, safety regressions, full
+regression, lint and formatting, acceptance impact, evidence integrity and final
+state were reviewed.
+
+Independent validation used Python 3.13.18, pytest 9.1.1, pluggy 1.6.0 and
+Ruff 0.16.0. The corrected test passed once with normal capture and once with
+capture disabled; the recovery verification module passed 58 tests and selected
+recovery and safety modules passed 235. The full regression passed **1,824 in
+38.61 seconds**, with no failures or skips and two accepted duplicate-ZIP
+warnings. Repository-wide Ruff, configured formatting (82 files), changed-file
+formatting and whitespace checks passed.
+
+Fresh validation supports AC01, AC13, AC14, AC17 and AC18; the remaining
+criteria retain their previously accepted evidence. Historical performance and
+real-world validation remain applicable because production code is unchanged.
+All 20 acceptance criteria remain accepted, along with the previously recorded
+performance and real-world limitations.
+
+### Corrected integration and remote verification
+
+The correction was fast-forward reintegrated into `main` and successfully
+pushed to `origin/main`. [Distribution validation run 49808176201](https://github.com/cidermark/seestar-toolkit/actions/runs/49808176201)
+was triggered by a push to `main`, tested exactly
+`ddb94f83b6bb4db0d788d6643a4fbf812c5487c3`, and concluded **success** on macOS
+arm64 in 6 minutes 30 seconds. Read-only GitHub inspection confirmed all four
+jobs completed successfully:
+
+| Python | Result | Duration | Job ID |
+|---|---|---|---|
+| 3.11 | PASS | 1m 23s | 153457852250 |
+| 3.12 | PASS | 1m 59s | 153457852324 |
+| 3.13 | PASS | 2m 00s | 153457851713 |
+| 3.14 | PASS | 2m 00s | 153457852401 |
+
+Runner capacity annotations are advisory. Remote individual test counts are
+not asserted here.
+
+Formal closure, Integration Correction 1, local integration, remote integration
+and remote CI verification are **COMPLETE**. Preparation of this documentation
+record is complete; its coordinator review, commit, push and remote validation
+remain pending. Feature branch deletion and Enhancement Inventory update also
+remain pending. The accepted uncertainty about the original remote `fstat(6)`
+caller remains.
 
 End of specification.
