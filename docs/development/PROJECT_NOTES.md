@@ -1,6 +1,6 @@
 # Seestar Toolkit — Project Notes
 
-> **Status date:** 20 November 2026<br>
+> **Status date:** 21 December 2026<br>
 > **Purpose:** Current project state, architectural decisions, roadmap and outstanding work.<br>
 > **Historical detail:** The source notes contain a chronological development diary. The original notes are preserved in `docs/development/history/PROJECT_Notes_HISTORICAL_SNAPSHOT.md` to avoid losing prior checkpoint evidence.
 
@@ -33,14 +33,22 @@ The numbered Stages 1–9 below refer to the original development and release pr
 | ENH-002 | Configurable observing-night date policy | Complete |
 | ENH-003 | Optional archive light-TIFF conversion | Complete |
 | BUG-003 | S50 Pro telescope identity recognition | Complete |
-| ENH-004 | Archive-aware standalone conversion | Formally approved and complete 27 October 2026; Git integration pending. Real-world archive testing has not yet been performed. |
+| ENH-004 | Archive-aware standalone conversion | Complete and integrated; real-world archive testing has not yet been performed. |
 | ENH-005a | FITS privacy metadata reconnaissance | Complete |
 | ENH-005b | Shared privacy policy and FITS header reporting | Complete; implementation commit `f1de3eb` on `enh/ENH-005-fits-privacy-processing`. |
 | ENH-005c | FITS privacy processing and verification | Complete; implementation commits `c2f0226`, `f347677`, and `c690248`. |
 | ENH-005d | FITS privacy integration, regression, and release readiness | Complete; authorised at `aa905af` and implemented at `2e8c2e1`. |
 | ENH-005 | FITS privacy processing | Complete; formal closure approved 10 November 2026. Delivered `header-report`, `pii-scrub`, and `pii-scrub --verify`; existing implementation and validation evidence is retained. |
 | ENH-006 | Archive dry-run reporting | Complete; formal closure approved 13 November 2026 and integrated into `main`. Delivered concise observation-level dry-run summaries by default, with detailed per-file mappings in global `--verbose`; implementation evidence is retained at `96bfa75` and `a9f0938`. Post-integration formatter-only commit `25911b4` and GitHub Actions run `43433956734` passed the complete Distribution matrix on `main`. |
-| ENH-007 | Optional telescope-aware archive hierarchy | ENH-007c, ENH-007d and ENH-007e are complete; implementation is delivered through `696e32d`, and Checkpoint 5F accepted E007-01 through E007-21 and D01 through D08. Formal development closure was approved on 20 November 2026 following Checkpoint 6C PASS, accepting feature-branch commit `4b61259`. The formal closure record was committed as `17147d7` and fast-forwarded into `main` with five feature-branch commits beyond the previous local `main`; local `main`, `origin/main` and remote `main` were verified at `17147d7f3ede8bd5100642d18774f41134879a1e`. GitHub Actions Distribution validation push run [`44751144450`](https://github.com/cidermark/seestar-toolkit/actions/runs/44751144450) passed for that exact commit. Final integration-evidence documentation is in progress. Feature-branch cleanup remains pending; release is separate scope. Distribution validation remains inconclusive because external PyPI name resolution was unavailable. |
+| ENH-007 | Optional telescope-aware archive hierarchy | Complete and integrated; the integration-evidence record is `d13dd95`. Earlier local distribution validation was inconclusive; remote validation of `17147d7` passed. Release remains separate. |
+| ENH-008 | Existing archive reorganisation | Complete and integrated; recovery and filesystem limitations remain documented in its specification. |
+| ENH-009 | Standalone archive index rebuilding | Complete and integrated; its historical-target recovery limitation remains documented in its specification. |
+| BUG-004 | Excessive Archive Reorganisation Checksum Processing | Complete and integrated; the corrected remote CI result is recorded in its specification. |
+| MAINT-001 | Repository Maintenance and Standards Review | Active controlled maintenance; M05a is complete and M05b is in progress. Integration, remote validation and formal change closure remain separate. |
+| ENH-010 | FITS Metadata Extraction Optimisation | Proposed — design not started; next planned enhancement after maintenance; no outstanding dependencies. |
+| ENH-011 | Master Archive Index Generation | Proposed — design not started; priority not agreed; ENH-009 dependency satisfied. |
+| ENH-012 | JSON Archive Index Generation | Proposed — design not started; priority not agreed; ENH-009 dependency satisfied. |
+| BUG-005 | Outdated Archive Hierarchy CLI Help | Proposed; separate inventory registration remains pending evidence. |
 | S50 Pro qualification — Stage 3 | Technical qualification T01–T06 | Technical PASS; closure readiness PASS; T01–T06 user acceptance APPROVED 26 October 2026; administrative closure APPROVED, subject to documentation and Git workflow completion |
 
 ## 3. Current behaviour and architectural decisions
@@ -93,12 +101,12 @@ The stacked filenames are illustrative; the source stack basename is preserved. 
   and planned light/stack FITS counts. Global `--verbose` adds planned
   source-to-destination mappings. With `--convert-lights`, dry-run reports only
   conservative established facts; it does not claim conversion outcomes.
-- A target-containing hierarchy uses derived target-level `INDEX.md` files. A
-  target-free hierarchy uses one archive-root index with the target and exact
-  relative observation path. D08's existing-index fallback is limited to
-  unambiguous historical target recovery after stronger evidence fails; index
-  recovery failure preserves existing content and makes the operation
-  non-successful.
+- Derived `INDEX.md` files are placed in applicable first-level hierarchy
+  directories. Non-target-first indexes group targets and include observation
+  paths. Standalone rebuilding handles eligible obsolete indexes; historical
+  target recovery has the best-effort limitation recorded in ENH-009.
+- `reorganise` supports controlled transfer between separate existing archives;
+  its recovery, publication and filesystem limitations are recorded in ENH-008.
 - Location handling supports configured saved locations, GPS matching and interactive workflows where applicable.
 
 ### 3.3 Configuration and observing-night policy
@@ -124,8 +132,8 @@ The stacked filenames are illustrative; the source stack basename is preserved. 
 - ENH-007 identity recognition is deliberately limited to complete S50 and S50
   Pro device forms. It does not infer identity from model, focal length, gain,
   focus, image dimensions or other capture properties; S30/S30 Pro remain
-  outside the qualified scope. D08 is not a general index parser or repair
-  facility, and existing archive reorganisation is deferred.
+  outside the qualified scope. Historical index recovery is not a general
+  index parser or repair facility.
 
 ### 3.5 FITS privacy processing
 
@@ -134,9 +142,12 @@ The stacked filenames are illustrative; the source stack basename is preserved. 
 - Default reports use archive-aware destination inference for recognised light and stacked FITS, otherwise a local `pii-scrubbed/` directory. Output publication is safe and does not overwrite an existing destination.
 - A TTY-only post-generation View / Finder / Quit menu is available. The temporary development-only `--noscrub` comparison path has been removed during ENH-005d.
 - ENH-005c provides `pii-scrub`, with occurrence-level interactive A/P/Q review and non-interactive anonymisation, plus read-only `pii-scrub --verify` PASS, FAIL, and REVIEW REQUIRED classification. FITS data blocks and source files remain unchanged; destinations use safe no-overwrite publication.
-- ENH-005d completed final integration, user and development documentation, and regression and safety validation at `2e8c2e1`, following authorisation at `aa905af`. ENH-005 formal closure was approved on 10 November 2026. The recorded closure does not claim main-branch integration; documentation commit, push, merge, and branch actions remain separate.
+- ENH-005d completed final integration, user and development documentation, and regression and safety validation at `2e8c2e1`, following authorisation at `aa905af`. ENH-005 formal closure was approved on 10 November 2026; its closure commit is in the current main history.
 
 ## 4. Validation and release history
+
+The entries below retain the status and evidence recorded at their respective
+checkpoints. The current roadmap above supersedes their pending-status wording.
 
 | Work | Evidence summary |
 |---|---|
@@ -176,13 +187,13 @@ qualified.
 
 ## 5. Future work and deferred ideas
 
-These are candidates, not approved implementations or commitments. Priorities and ENH/BUG identifiers must be agreed before work begins.
+These are candidates, not approved implementations or commitments. Proposed
+identifiers and registration are tracked separately from implementation approval.
 
 | Candidate | Description | Origin | Status |
 |---|---|---|---|
 | TIFF verification | Independently verify archived TIFF derivatives against authoritative FITS conversion output | ENH-003 deferred follow-up | Deferred |
-| Archive regeneration | Rebuild or reorganise existing archives safely when hierarchy or date policy changes | Post-release enhancement inventory; ENH-002 deferral | Deferred |
-| Archive hierarchy migration | Safely reorganise existing archives after hierarchy changes; ENH-007 deliberately performs no migration | ENH-007 scope boundary | Deferred |
+| In-place archive migration | Migration within one archive root is outside the completed separate-root reorganisation scope | ENH-008 scope boundary | Deferred |
 | Configuration prompt clarity | Make Enter-to-skip and `y`-to-save behaviour clearer; preserve existing accepted responses | Configuration usability observation | Deferred |
 | Additional telescope qualification | S30/S30 Pro and other firmware or capture configurations, subject to representative evidence | S50 Pro qualification scope boundary | Deferred |
 | Additional capture formats | Solar, Lunar, planetary video; DSLR/conventional-camera ingestion | Longer-term roadmap | Deferred |
@@ -204,12 +215,17 @@ These are candidates, not approved implementations or commitments. Priorities an
 | `docs/development/CHANGELOG.md` | Development commit record |
 | `docs/development/history/PROJECT_Notes_HISTORICAL_SNAPSHOT.md` | Superseded historical notes retained for provenance |
 | `docs/development/S50_PRO_QUALIFICATION.md` | S50 Pro qualification evidence and limits |
-| `docs/development/change_documents/` | Controlling ENH/BUG and historical stage specifications and reports |
+| `docs/development/change_documents/` | Authoritative change specifications, supporting reports and historical stage records. |
 | `docs/development/ARCHITECTURE.md` | Detailed implementation architecture |
 | `docs/development/SEESTAR_FITS_REFERENCE.md` | Observed FITS layouts and metadata |
-| `docs/development/DEV_README.md` | Development setup |
+| `docs/development/DEV_README.md` | Development guidance and procedures |
+| `docs/development/SEESTAR_TOOLKIT_CONTROLLED_CHANGE_PLAYBOOK.md` | Controlled development governance |
+| `README.md` / root `CHANGELOG.md` | Public introduction and navigation / published release history |
 | `docs/development/REAL_DATA_TESTING.md` | Private capture/testing rules |
-| `docs/user/` | End-user guides |
+| User Guide / Quick Start | Authoritative detailed user guidance / introductory guidance |
+
+The Enhancement Inventory Review chat remains the separate registration,
+prioritisation and planning inventory; this document summarises repository status.
 
 ## 8. Maintenance and change-control conventions
 

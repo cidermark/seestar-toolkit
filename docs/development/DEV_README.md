@@ -93,15 +93,14 @@ filesystem mutation. Archive exit status is `0` for complete success and `1`
 for expected operational, partial or failed outcomes; argparse usage errors
 remain `2`.
 
-Real archive runs create or update a derived `INDEX.md`. With `{target}` in the
-hierarchy, each concrete target has an index whose placement follows the token.
-Without `{target}`, one archive-root index records the target and exact relative
-`observation_NN` path for every entry. D08 permits limited recovery of a
-historical target from an existing root index only after stronger FITS,
-reconstruction and source evidence fails and exactly one path matches. Required
-recovery failure aborts publication of that root index and preserves existing
-content. Indexes are regenerable convenience views, not authoritative archive
-metadata. Dry-run reports planned paths but creates no index or temporary file.
+Real archive runs create or update derived `INDEX.md` files in applicable
+first-level hierarchy directories beneath the archive root, regardless of which
+token comes first. When the first token is not `{target}`, the index groups
+targets and records observation paths. Historical target recovery is limited
+to existing index evidence when stronger evidence is unavailable; individual
+observation failures are reported. Indexes are regenerable convenience views,
+not authoritative archive metadata. Normal archiving does not remove obsolete
+indexes. Dry-run reports planned paths but creates no index or temporary file.
 
 When `{telescope}` is selected, observation-wide identity resolution recognises
 complete S50 and S50 Pro device forms and emits canonical `S50_<id>` or

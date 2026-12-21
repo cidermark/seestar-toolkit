@@ -1,5 +1,21 @@
 # Seestar Toolkit — Development Changelog
 
+## Current development status — 21 December 2026
+
+ENH-001 through ENH-009 and BUG-001 through BUG-004 are complete. ENH-009
+was integrated at `fa043f3`, ENH-008 at `354a20f`, and BUG-004's corrected
+integration at `ddb94f8`. Their respective integration and CI evidence is
+recorded in their change specifications; the later evidence records are
+`884f3e0`, `4242a2a`, and `dba15f0`. These development completions do not
+constitute a new published release.
+
+MAINT-001 is active. Its approved specification was committed as `09bcf30`;
+M05a naming and reference changes were committed as `5820b6d`. M05b is in
+progress. Formal maintenance closure, integration and remote CI remain separate.
+ENH-010 through ENH-012 are proposed. BUG-005 is proposed, with separate
+inventory registration pending evidence. Earlier pending statements below
+record the status at their respective checkpoints.
+
 ## Unreleased ENH-008 — Existing archive reorganisation
 
 Development implementation adds `seestar-toolkit reorganise SOURCE DESTINATION`
@@ -57,7 +73,10 @@ the frozen ENH-007 guide/PDF editions are retained. No version or release change
 
 This is the development history of the Seestar Toolkit repository, **not** a list of features necessarily available in the published v1.1.0 package. Significant commits are presented newest first. The **Work summary** column paraphrases the work and is not necessarily the exact Git commit subject.
 
-Commit identifiers were checked against repository Git history during the 23 October 2026 read-only documentation verification. The six date discrepancies identified in that review have been corrected. Dates below are commit dates, not necessarily dates of formal approval or publication.
+Earlier commit identifiers were checked during the 23 October 2026 read-only
+documentation verification; six date discrepancies identified then were
+corrected. Later entries were checked against local Git history during M05b.
+Dates below are commit dates, not necessarily dates of approval or publication.
 
 The original Stages 1–9 refer to the v1.1.0 development programme; the later S50 Pro qualification Stage 3 is a separate exercise.
 
@@ -146,6 +165,29 @@ is separate scope.
 
 | Work item | Work summary | Commit | Commit date |
 |---|---|---|---|
+| MAINT-001a | Standardise development document names and references | `5820b6d` | 2026-12-21 |
+| MAINT-001 | Add approved maintenance specification | `09bcf30` | 2026-12-21 |
+| BUG-004 | Record integration and CI verification | `dba15f0` | 2026-12-16 |
+| BUG-004 | Isolate descriptor identity failure test | `ddb94f8` | 2026-12-16 |
+| BUG-004 | Record formal closure | `0090202` | 2026-12-16 |
+| BUG-004d.4 | Optimise final verification owner lookup | `2e53710` | 2026-12-15 |
+| BUG-004d.3 | Optimise continuity-to-preview inventory reuse | `c9c00e3` | 2026-12-14 |
+| BUG-004d.2 | Optimise recognition-phase inventory reuse | `63f0007` | 2026-12-14 |
+| BUG-004d.1 | Optimise recovery verification | `c4b7ed3` | 2026-12-14 |
+| BUG-004 | Add approved specification | `1626c90` | 2026-12-14 |
+| ENH-008 | Record integration and CI verification | `4242a2a` | 2026-12-10 |
+| ENH-008 | Complete formal closure and regenerate User Guide PDF | `354a20f` | 2026-12-09 |
+| ENH-008c | Complete CLI integration, interaction, indexing and documentation | `0870b4b` | 2026-12-09 |
+| ENH-008b | Implement archive execution, reconciliation and recovery | `1ba83a4` | 2026-12-08 |
+| ENH-008a | Implement archive recognition and planning | `e9ded99` | 2026-12-04 |
+| ENH-008 | Add approved specification | `c566092` | 2026-12-04 |
+| ENH-009 | Record integration and CI verification | `884f3e0` | 2026-12-02 |
+| ENH-009 | Record formal development closure | `fa043f3` | 2026-12-02 |
+| ENH-009c | Implement index rebuild CLI and documentation | `aeffe21` | 2026-12-02 |
+| ENH-009b | Implement standalone index rebuilding | `8de264d` | 2026-12-01 |
+| ENH-009a | Implement shared index generation | `04ec655` | 2026-11-27 |
+| ENH-009 | Record approved specification | `eb0f83f` | 2026-11-26 |
+| ENH-007 | Record integration and CI verification | `d13dd95` | 2026-11-20 |
 | ENH-007 | Record formal closure and fast-forward integration into `main` | `17147d7` | 2026-11-20 |
 | ENH-007d | Implement archive indexing and historical target retention | `696e32d` | 2026-11-18 |
 | ENH-007 | Approve the D08 historical target-recovery amendment | `f6ac79d` | 2026-11-18 |
@@ -309,6 +351,6 @@ is separate scope.
 
 ## Provenance and maintenance
 
-- The commit identifiers and dates in the table reflect the targeted Git verification report supplied on 23 October 2026. The verification did not independently rerun private external datasets.
+- Earlier table entries reflect the targeted Git verification report supplied on 23 October 2026; later additions were checked against local Git history. Neither check independently reran private external datasets.
 - Historical implementation narratives and deferred ideas belong in the relevant change reports, `PROJECT_NOTES.md` and the preserved historical snapshot, rather than being duplicated here.
 - Record an actual commit only after it exists. Keep implementation, validation, documentation, formal closure and Git actions distinct.

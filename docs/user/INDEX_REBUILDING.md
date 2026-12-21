@@ -2,9 +2,10 @@
 
 Development — ENH-009 (unreleased), updated 2 December 2026.
 
-This guide describes the current development implementation. It supersedes the
-index placement and recovery descriptions in the frozen ENH-007 User Guide and
-Quick Start editions, including their PDFs. It does not describe a new release.
+This guide describes the current development implementation and supplements
+the User Guide and Quick Start. Where their index placement or recovery
+descriptions differ, the guidance in this document takes precedence. It does
+not describe a new release.
 
 Use an existing Seestar Toolkit archive as input:
 

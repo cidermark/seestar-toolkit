@@ -100,8 +100,7 @@ Responsibilities:
 - Preserve original lights and Seestar-generated stacks.
 - Place Toolkit-generated TIFF derivatives beside their owning source class.
 - Apply explicit copy/move, duplicate/collision and dry-run policies.
-- Generate regenerable target-level or archive-root indexes according to the
-  configured hierarchy.
+- Generate regenerable indexes at the first configured hierarchy level.
 
 Does NOT modify FITS image data.
 
@@ -535,26 +534,20 @@ safe ignore behaviour. Future JPEG-management policy may introduce explicit
 keep or destructive discard choices, but those operations are not implemented
 in Stage 7.
 
-When the hierarchy contains `{target}`, each concrete target directory has a
-regenerable `INDEX.md` derived from archived FITS content and current structured
-execution results. Placement is calculated from the `{target}` position rather
-than assuming `archive_root/target`.
+Each applicable first-level hierarchy directory has a regenerable `INDEX.md`
+derived from archived FITS content and structured execution results. When the
+first token is not `{target}`, entries are grouped by target and include archive
+paths. This applies whether or not `{target}` occurs later in the hierarchy.
+Normal archiving does not remove obsolete indexes; standalone index rebuilding
+handles eligible obsolete indexes with replacement and discovery safeguards.
 
-When `{target}` is absent, one archive-root `INDEX.md` records each target and
-the exact relative observation path through `observation_NN`; no artificial
-target directory is introduced. Historical observations are reconstructed,
-when necessary, with the established FITS inspector so incremental runs retain
-older entries. For a historical target-free observation absent from the current
-plan, D08 permits a limited fallback to an existing root index only when normal
-FITS/reconstruction/source evidence cannot identify the target and exactly one
-record matches the observation path. Reliable primary evidence takes
-precedence. The fallback is not a general index parser or repair mechanism.
-
-If required historical target recovery encounters a missing, unreadable,
-malformed, ambiguous, inconsistent or non-matching root index, publication of
-that affected root index is aborted. Existing archive and index content is
-preserved, a diagnostic is returned, and the operation is non-successful;
-`unknown` is not substituted. Independently safe placement may still proceed.
+Historical observations are reconstructed from FITS evidence where needed.
+For a non-target-first index, historical target recovery can consult the
+existing first-level index, or a legacy root index when that index is absent.
+Failures are recorded per observation and independent records can still be
+published. Rebuilding has an approved best-effort limitation: replacing an
+index after an observation failure can lose target information held only in
+the previous index. Index recovery is not a general repair mechanism.
 
 The deterministic index records location, session, planned observation number,
 capture range, exposure, filter, safely established light count, safely
