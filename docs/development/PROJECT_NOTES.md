@@ -200,7 +200,7 @@ These are candidates, not approved implementations or commitments. Priorities an
 
 | Document | Role |
 |---|---|
-| `docs/development/PROJECT_Notes.md` | Current roadmap, architecture summary and deferred work |
+| `docs/development/PROJECT_NOTES.md` | Current roadmap, architecture summary and deferred work |
 | `docs/development/CHANGELOG.md` | Development commit record |
 | `docs/development/history/PROJECT_Notes_HISTORICAL_SNAPSHOT.md` | Superseded historical notes retained for provenance |
 | `docs/development/S50_PRO_QUALIFICATION.md` | S50 Pro qualification evidence and limits |

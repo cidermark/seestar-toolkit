@@ -2,7 +2,7 @@
 
 **Document status:** COMPLETE — AUTHORITATIVE SPECIFICATION AND CLOSURE RECORD
 **Document role:** Controlling ENH-005 specification and recorded closure evidence
-**Repository path:** `docs/development/change_documents/ENH-005/ENH-005_FITS_PRIVACY_PROCESSING.md`
+**Repository path:** `docs/development/change_documents/ENH-005/ENH-005_SPECIFICATION.md`
 **Baseline reviewed:** `main` / `origin/main` at `ebcf02ae09b0c2344598cda6b12b9da920abad8e`
 **Scope:** Standalone FITS header reporting, privacy processing, and verification
 **Version:** 1.6 — 2026-11-10

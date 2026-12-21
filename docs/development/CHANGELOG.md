@@ -310,5 +310,5 @@ is separate scope.
 ## Provenance and maintenance
 
 - The commit identifiers and dates in the table reflect the targeted Git verification report supplied on 23 October 2026. The verification did not independently rerun private external datasets.
-- Historical implementation narratives and deferred ideas belong in the relevant change reports, `PROJECT_Notes.md` and the preserved historical snapshot, rather than being duplicated here.
+- Historical implementation narratives and deferred ideas belong in the relevant change reports, `PROJECT_NOTES.md` and the preserved historical snapshot, rather than being duplicated here.
 - Record an actual commit only after it exists. Keep implementation, validation, documentation, formal closure and Git actions distinct.

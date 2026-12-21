@@ -102,6 +102,6 @@ observations, and preservation of source data.
 ## Documentation requirements
 
 The completion report is
-`docs/development/change_documents/BUG_003/BUG_003_REPORT.md`.
+`docs/development/change_documents/BUG-003/BUG-003_REPORT.md`.
 
 Formal closure requires ChatGPT review and user approval.

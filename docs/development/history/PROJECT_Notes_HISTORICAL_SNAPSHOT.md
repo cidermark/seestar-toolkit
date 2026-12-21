@@ -2,7 +2,7 @@
 >
 > This document preserves the Seestar Toolkit development notes as they existed before the October 2026 documentation consolidation. It is retained as historical evidence of development activity, decisions and earlier project status.
 >
-> Some descriptions, directory structures, implementation plans and status statements have since changed or become obsolete. **This document is not authoritative for the current implementation or development status.** Refer to `docs/development/PROJECT_Notes.md`, `docs/development/CHANGELOG.md` and the relevant authoritative change documents for current information.
+> Some descriptions, directory structures, implementation plans and status statements have since changed or become obsolete. **This document is not authoritative for the current implementation or development status.** Refer to `docs/development/PROJECT_NOTES.md`, `docs/development/CHANGELOG.md` and the relevant authoritative change documents for current information.
 >
 > The original historical content below is preserved without editorial revision.
 
@@ -1139,7 +1139,7 @@ preserve comments/unknown entries for editing. Existing archive policy and
 legacy-location semantics are retained. Git actions remain user-controlled;
 implementation commit ID is PENDING, not invented.
 
-The [checkpoint report](../change_documents/ENH_001/ENH-001_CHECKPOINT_1_REPORT.md)
+The [checkpoint report](../change_documents/ENH-001/ENH-001_CHECKPOINT_1_REPORT.md)
 records acceptance coverage, validation and changed files. Checkpoint 2 owns
 location mutation, prompts, GPS extraction/all-match inspection and strict
 location-edit validation. Checkpoint 3 owns final user-guide/PDF/checksum
@@ -1161,7 +1161,7 @@ legacy conflicts and archive matching remain compatible. No automatic archive
 prompt persistence, archive reorganisation, observing-night changes or ENH-002
 work is included. No dependency, packaging or version change is required.
 
-The [ENH-001b report](../change_documents/ENH_001/ENH-001_CHECKPOINT_2_REPORT.md)
+The [ENH-001b report](../change_documents/ENH-001/ENH-001_CHECKPOINT_2_REPORT.md)
 records acceptance coverage, validation and changed files. ENH-001 remains STARTED.
 ENH-001c owns final user guides, PDFs/checksums, final acceptance and formal closure.
 
@@ -1178,7 +1178,7 @@ development metadata, wraps constrained tables, checks all table cells, and
 retains reproducible PDF, manifest, font, geometry, content, bookmark and link
 validation. The generated PDFs/checksums and the final C01–C27 local acceptance
 evidence are recorded in the
-[Checkpoint 3 report](../change_documents/ENH_001/ENH-001_CHECKPOINT_3_REPORT.md).
+[Checkpoint 3 report](../change_documents/ENH-001/ENH-001_CHECKPOINT_3_REPORT.md).
 
 ### Historical status before integration
 
@@ -1203,7 +1203,7 @@ This closes development of the enhancement. It does not create a new
 package release.
 
 Final evidence:
-[Checkpoint 3 report](../change_documents/ENH_001/ENH-001_CHECKPOINT_3_REPORT.md).
+[Checkpoint 3 report](../change_documents/ENH-001/ENH-001_CHECKPOINT_3_REPORT.md).
 
 ## ENH-001 : Pending follow-ups
 
@@ -1232,7 +1232,7 @@ is formally scheduled. ENH-001 remains COMPLETE.
 
 ## ENH-003 — documentation and closure review
 
-The authoritative [ENH-003 specification](../change_documents/ENH-003/ENH-003.md)
+The authoritative [ENH-003 specification](../change_documents/ENH-003/ENH-003_SPECIFICATION.md)
 defines an invocation-only `archive --convert-lights` capability. ENH-003a
 (`989c0ea`) established the new `fits_images/lights/` archive layout and related
 recognition/indexing boundary; ENH-003b (`e39aa04`) added the safe archived-FITS

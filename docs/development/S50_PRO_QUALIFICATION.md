@@ -66,9 +66,9 @@ BUG-003 added explicit, model-aware recognition of complete S50 and S50 Pro
 identities, preventing association between different recognised telescopes
 while preserving the established compatibility behaviour for unknown
 identities. The authoritative requirements are in
-[BUG-003 specification](change_documents/BUG_003/BUG_003.md); implementation
+[BUG-003 specification](change_documents/BUG-003/BUG-003_SPECIFICATION.md); implementation
 and validation evidence is recorded in the
-[BUG-003 completion report](change_documents/BUG_003/BUG_003_REPORT.md).
+[BUG-003 completion report](change_documents/BUG-003/BUG-003_REPORT.md).
 
 ## Final archive validation
 

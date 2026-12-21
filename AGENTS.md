@@ -25,7 +25,7 @@ Before making significant changes, consult the relevant documentation under `doc
 
 The main project documents are:
 
-### `docs/development/PROJECT_Notes.md`
+### `docs/development/PROJECT_NOTES.md`
 
 Contains:
 
@@ -334,6 +334,6 @@ The next planned development area is:
 Stage 3 — Bayer Demosaicing
 ```
 
-Consult `docs/development/PROJECT_Notes.md` for the authoritative current development status before starting work.
+Consult `docs/development/PROJECT_NOTES.md` for the authoritative current development status before starting work.
 
 This section is informational only. If the repository history or project documentation shows that development has progressed beyond this point, follow the newer project state rather than this note.

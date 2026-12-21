@@ -670,7 +670,7 @@ The toolkit should detect and report:
 ## 11. Development Notes
 
 Implementation progress and roadmap are maintained in
-`PROJECT_Notes.md`.
+`PROJECT_NOTES.md`.
 
 Observed Seestar FITS structures and headers are maintained in
 `SEESTAR_FITS_REFERENCE.md`.
