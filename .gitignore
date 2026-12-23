@@ -14,9 +14,6 @@ dist/
 *.tif
 *.tiff
 .treeignore
-_pycache__/
-.pytest_cache/
-.ruff_cache/
 .vscode/
 
 # ------------------------------------------------------------
