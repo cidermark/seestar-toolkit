@@ -7,16 +7,16 @@
 |---|---|
 | Identifier | MAINT-001 |
 | Revision | 1 |
-| Status | APPROVED — M07b CLOSURE DOCUMENTATION IN REVIEW |
+| Status | APPROVED — M07e INTEGRATION DOCUMENTATION IN REVIEW |
 | Specification | `docs/development/change_documents/MAINT-001/MAINT-001_SPECIFICATION.md` |
 | Repository | `cidermark/seestar-toolkit` |
 | Baseline | `main` at `dba15f09106add021fde69229dae2f0ea6405395` |
 | Proposed change branch | `maint/MAINT-001-repository-maintenance` |
 | Governing workflow | `docs/development/SEESTAR_TOOLKIT_CONTROLLED_CHANGE_PLAYBOOK.md` |
 | Formal approval date | 21 December 2026 |
-| Authorisation | M01–M06 accepted; combined M07a–M07b authorised; subsequent Git operations and M07 stages remain separately controlled. |
+| Authorisation | M01–M06 and M07a–M07d complete; M07e authorised; later Git operations and M07 stages remain separately controlled. |
 
-Revision 1 was approved and M01–M06 have been accepted by the coordinator. M07a–M07b closure readiness and documentation are in review; integration, CI, housekeeping and overall completion remain pending. The approved requirements and decisions below are retained as the historical authority for implementation.
+Revision 1 was approved; M01–M06 and M07a–M07d are complete, subject to five approved acceptance exceptions. Integration and exact-commit CI have succeeded; M07e documentation is prepared for review. Housekeeping and overall completion remain pending. The approved requirements and decisions below are retained as the historical authority for implementation.
 
 
 ## 2. Background and repository baseline
@@ -1176,11 +1176,11 @@ compatibility.
 
 - M07 — IN PROGRESS — Formal closure, integration and housekeeping.
 
-- M07a — Closure readiness review: evidence supports proceeding; coordinator review pending.
-- M07b — Closure documentation prepared for review; user-controlled commit pending.
-- M07c — Integration readiness and user-controlled merge.
-- M07d — Remote CI verification.
-- M07e — Integration documentation reconciliation.
+- M07a — COMPLETE — Closure readiness review.
+- M07b — COMPLETE — Closure documentation committed as `a91353a`.
+- M07c — COMPLETE — Integration readiness and fast-forward merge into main.
+- M07d — COMPLETE — Exact-commit remote CI verification.
+- M07e — IN REVIEW — Integration documentation reconciliation prepared for coordinator review.
 - M07f — Approved local and Git housekeeping.
 - M07g — Final baseline verification and MAINT-001 completion.
 
@@ -1287,10 +1287,10 @@ Each implementation substage used targeted checks. The following status column r
 | AC34 | No unintended changes to application source, tests or dependencies. | M05a–M05d | M06c | source, tests, dependency and interface diff review | PASS |
 | AC35 | Git diff whitespace checks pass. | M05a–M05d | M06a | git diff whitespace check | PASS |
 | AC36 | Final changed-file inventory matches approved scope. | M05a–M05f | M06e | complete scoped changed-file inventory | PASS |
-| AC37 | Formal closure records are complete. | M07a,M07b | M07b | approved closure records and evidence review | PENDING M07 |
+| AC37 | Formal closure records are complete. | M07a,M07b | M07b | approved closure records and evidence review | PASS |
 | AC38 | BUG-005 is separately registered. | M07 | M07 | separate registration evidence | PENDING M07 |
-| AC39 | Integration into main is verified. | M07c | M07c | integration commit and ancestry evidence | PENDING M07 |
-| AC40 | Remote CI passes for the integrated commit. | M07d | M07d | CI result for exact integrated commit | PENDING M07 |
+| AC39 | Integration into main is verified. | M07c | M07c | integration commit and ancestry evidence | PASS |
+| AC40 | Remote CI passes for the integrated commit. | M07d | M07d | CI result for exact integrated commit | PASS |
 | AC41 | Approved Git branch housekeeping is completed. | M07f | M07f | fresh ancestry and user-controlled operation evidence | PENDING M07 |
 | AC42 | Local housekeeping is reviewed and any approved actions completed. | M07f | M07f | housekeeping review, approvals and action results | PENDING M07 |
 | AC43 | Final repository baseline is verified. | M07g | M07g | final branch, HEAD, upstream and working-tree report | PENDING M07 |
@@ -1340,7 +1340,7 @@ MAINT-001 COMPLETE.
 | Specification commit and branch establishment | COMPLETE | Specification 09bcf30; approved maintenance branch at cdf7c02 for validation. |
 | M05 implementation | COMPLETE | Accepted M05a–M05f; tracked commits 5820b6d, beef9e2, a7406da and cdf7c02; external storage and historical assessment evidence. |
 | M06 independent validation | COMPLETE WITH APPROVED EXCEPTIONS | Coordinator accepted M06; five user-approved exceptions dated 23 December 2026, actual outcomes retained in section 14 and closure record below. |
-| M07 formal closure, integration and CI | PENDING | Closure decision, actual commits, exact integrated commit and CI result. |
+| M07 formal closure, integration and CI | PARTIAL | M07a–M07d complete; closure commit and integration `a91353a`, exact-commit CI successful; M07e in review, housekeeping and final baseline pending. |
 | Historical evidence and housekeeping | PENDING | Manifests, integrity checks, gaps, dispositions and separately authorised actions. |
 
 ### Formal approval and coordinator review
@@ -1362,7 +1362,7 @@ At formal stage closure review preservation, integrity where applicable, houseke
 
 ### M07a–M07b closure documentation record — 23 December 2026
 
-The user authorised combined M07a–M07b and confirmed coordinator acceptance of M01–M06. Closure readiness is supported by the accepted implementation and independent evidence; this documentation awaits coordinator review and a user-controlled commit. No unresolved implementation defect was identified. Overall MAINT-001 remains IN PROGRESS.
+The user authorised combined M07a–M07b and confirmed coordinator acceptance of M01–M06. Closure readiness was supported by accepted implementation and independent evidence; closure documentation was reviewed and committed as `a91353a`. No unresolved implementation defect was identified. Overall MAINT-001 remains IN PROGRESS.
 
 M05a `5820b6d`, M05b `beef9e2`, M05c `a7406da`, and M05d `cdf7c02` are consecutive implementation commits. M05e established approved storage; M05f assessed historical workspaces. Independent M06 recorded 1,824 regression tests passing, Ruff lint passing, isolated wheel/sdist validation passing, PDF content and checksum checks passing, and repository scope and integrity checks passing. Permanent evidence is under `seestar-toolkit-private/Development/MAINT-001/M06/attempt_01/` and `attempt_02/`; their respective 64 and 25 evidence files passed checksum verification.
 
@@ -1380,4 +1380,12 @@ Historical assessment covered 21 workspaces: 18 present and three absent; zero r
 
 BUG-005, Outdated Archive Hierarchy CLI Help, remains proposed for separate registration without implementation. A separate maintenance task for inherited Ruff formatting debt is proposed without an allocated identifier. These repository status records are not registration in the user/coordinator-controlled Enhancement Inventory Review chat. No separate PDF defect registration is required.
 
-Outstanding: closure documentation review and commit; integration readiness and user-controlled merge; exact integrated-commit remote CI; integration documentation reconciliation; separately approved housekeeping; final AC28 and AC29 reconfirmation after M07f; and M07g final repository baseline and completion review. AC37 is pending approved closure records; AC38–AC43 are pending their respective gates.
+Outstanding: M07e integration documentation review; separate BUG-005 registration; separately approved housekeeping; final AC28 and AC29 reconfirmation after M07f; and M07g final repository baseline and completion review. AC38 and AC41–AC43 remain pending their respective gates.
+
+### M07c–M07e integration and CI record
+
+M07a–M07d are complete. Closure documentation commit `a91353a` was fast-forwarded into `main` from previous local main `09bcf30`; previous remote main was `dba15f0`. The push succeeded and local and remote main aligned at `a91353aef71eb088d734755fc93adb07e6f2bb2b`.
+
+Distribution validation [run 51335423619](https://github.com/cidermark/seestar-toolkit/actions/runs/51335423619), successful attempt 4, completed with conclusion success on `main` for exact commit `a91353aef71eb088d734755fc93adb07e6f2bb2b`. Python 3.11, 3.12, 3.13 and 3.14 jobs all succeeded on macOS arm64. Earlier attempts included cancellations with no execution steps; subsequent targeted reruns succeeded. An infrastructure cause was not confirmed. No repository corrections were required.
+
+AC37, AC39 and AC40 are PASS. The five exceptions and actual validation outcomes above remain unchanged. AC38 awaits separate BUG-005 registration; AC28, AC29 and AC41–AC43 await their respective housekeeping and final gates. M07e documentation is prepared for coordinator review; M07f and M07g remain outstanding and overall MAINT-001 is not complete.

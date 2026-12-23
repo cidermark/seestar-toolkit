@@ -11,12 +11,25 @@ constitute a new published release.
 
 MAINT-001 is active. Its approved specification was committed as `09bcf30`;
 M05a–M05d were committed as `5820b6d`, `beef9e2`, `a7406da`, and `cdf7c02`.
-M01–M06 were accepted with five approved exceptions; M07a–M07b closure
-documentation is in review. Closure commit, integration, remote CI and
-housekeeping remain separate.
+M01–M06 were accepted with five approved exceptions; M07a–M07d are complete.
+Closure commit `a91353a` was fast-forwarded into main and exact-commit remote
+CI passed. M07e documentation review, housekeeping and final closure remain pending.
 ENH-010 through ENH-012 are proposed. BUG-005 is proposed, with separate
 inventory registration pending evidence. Earlier pending statements below
 record the status at their respective checkpoints.
+
+## Unreleased MAINT-001 — integration and CI
+
+Closure documentation commit `a91353a` was fast-forwarded into main from local
+`09bcf30`; previous remote main was `dba15f0`. Push succeeded and local and
+remote main aligned at `a91353aef71eb088d734755fc93adb07e6f2bb2b`.
+[Distribution validation run 51335423619](https://github.com/cidermark/seestar-toolkit/actions/runs/51335423619),
+attempt 4, completed successfully on main for that exact commit, with Python
+3.11, 3.12, 3.13 and 3.14 successful on macOS arm64. Earlier cancellations had
+no execution steps; targeted reruns succeeded. An infrastructure cause was not
+confirmed. No repository corrections were required. AC37, AC39 and AC40 pass.
+M07e documentation is prepared for review; housekeeping and completion remain
+pending.
 
 ## Unreleased MAINT-001 — closure readiness
 
