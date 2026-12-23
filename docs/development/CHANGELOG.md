@@ -13,10 +13,28 @@ MAINT-001 is active. Its approved specification was committed as `09bcf30`;
 M05a–M05d were committed as `5820b6d`, `beef9e2`, `a7406da`, and `cdf7c02`.
 M01–M06 were accepted with five approved exceptions; M07a–M07d are complete.
 Closure commit `a91353a` was fast-forwarded into main and exact-commit remote
-CI passed. M07e documentation review, housekeeping and final closure remain pending.
-ENH-010 through ENH-012 are proposed. BUG-005 is proposed, with separate
-inventory registration pending evidence. Earlier pending statements below
+CI passed for integrated commit `a91353a`. M07e and M07f are complete;
+M07g final documentation is prepared. Final approval and AC43 remain pending.
+ENH-010 through ENH-012 are proposed. Separate inventory registration of
+BUG-005 and the unallocated Ruff maintenance task was confirmed by the user. Earlier pending statements below
 record the status at their respective checkpoints.
+
+## Unreleased MAINT-001 — final closure preparation
+
+CLOSURE READY — FINAL COORDINATOR APPROVAL PENDING. M07e documentation
+commit `e79ece8` was pushed; main and origin aligned. M07f completed approved
+branch and filesystem housekeeping: 19 exact paths, 304,753,058 logical bytes;
+actual recovered disk space is unestablished. Historical remnants, permanent
+evidence and protected resources were retained; the approximately 2.17 GB
+temporary pytest tree remains by accepted disposition. Protection checks were
+bounded, not forensic. AC28, AC29, AC38, AC41 and AC42 are accepted PASS.
+
+User-confirmed inventory registration on 23 December 2026 records BUG-005 and
+an unallocated Ruff formatting maintenance task as PROPOSED — DESIGN NOT
+STARTED; priorities unagreed, implementations unauthorised. No separate PDF
+defect was registered. Final post-commit/push baseline verification (AC43)
+and coordinator approval remain pending. The CI result below applies to
+`a91353a`, not later documentation-only commits.
 
 ## Unreleased MAINT-001 — integration and CI
 
@@ -28,8 +46,8 @@ attempt 4, completed successfully on main for that exact commit, with Python
 3.11, 3.12, 3.13 and 3.14 successful on macOS arm64. Earlier cancellations had
 no execution steps; targeted reruns succeeded. An infrastructure cause was not
 confirmed. No repository corrections were required. AC37, AC39 and AC40 pass.
-M07e documentation is prepared for review; housekeeping and completion remain
-pending.
+At this checkpoint M07e documentation was prepared for review; subsequent
+housekeeping and final-closure preparation are recorded above.
 
 ## Unreleased MAINT-001 — closure readiness
 
@@ -38,7 +56,7 @@ distribution checks. Five acceptance exceptions preserve the actual outcomes:
 AC05, AC22 and AC26 NOT ESTABLISHED; AC31 and AC33 FAIL. See the MAINT-001
 specification and report for evidence, approved exceptions and limitations.
 BUG-005 and a separate unnumbered Ruff formatting maintenance task are proposed;
-registration in the Enhancement Inventory Review chat remains user/coordinator-controlled.
+registration was pending at this checkpoint; subsequent confirmation is recorded above.
 No separate PDF defect registration is required. Overall completion remains pending.
 
 ## Unreleased ENH-008 — Existing archive reorganisation

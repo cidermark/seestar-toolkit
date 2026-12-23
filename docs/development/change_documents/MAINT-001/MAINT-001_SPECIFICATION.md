@@ -7,16 +7,16 @@
 |---|---|
 | Identifier | MAINT-001 |
 | Revision | 1 |
-| Status | APPROVED — M07e INTEGRATION DOCUMENTATION IN REVIEW |
+| Status | CLOSURE READY — FINAL COORDINATOR APPROVAL PENDING |
 | Specification | `docs/development/change_documents/MAINT-001/MAINT-001_SPECIFICATION.md` |
 | Repository | `cidermark/seestar-toolkit` |
 | Baseline | `main` at `dba15f09106add021fde69229dae2f0ea6405395` |
 | Proposed change branch | `maint/MAINT-001-repository-maintenance` |
 | Governing workflow | `docs/development/SEESTAR_TOOLKIT_CONTROLLED_CHANGE_PLAYBOOK.md` |
 | Formal approval date | 21 December 2026 |
-| Authorisation | M01–M06 and M07a–M07d complete; M07e authorised; later Git operations and M07 stages remain separately controlled. |
+| Authorisation | M01–M06 and M07a–M07f accepted; M07g closure documentation authorised; final Git operations and coordinator approval remain separately controlled. |
 
-Revision 1 was approved; M01–M06 and M07a–M07d are complete, subject to five approved acceptance exceptions. Integration and exact-commit CI have succeeded; M07e documentation is prepared for review. Housekeeping and overall completion remain pending. The approved requirements and decisions below are retained as the historical authority for implementation.
+Revision 1 was approved; M01–M06 and M07a–M07f are accepted, subject to five approved acceptance exceptions. Integration, exact-commit CI and approved housekeeping have been recorded. M07g closure documentation is prepared; final coordinator approval and post-commit/push baseline verification remain pending. The approved requirements and decisions below are retained as the historical authority for implementation.
 
 
 ## 2. Background and repository baseline
@@ -1180,9 +1180,9 @@ compatibility.
 - M07b — COMPLETE — Closure documentation committed as `a91353a`.
 - M07c — COMPLETE — Integration readiness and fast-forward merge into main.
 - M07d — COMPLETE — Exact-commit remote CI verification.
-- M07e — IN REVIEW — Integration documentation reconciliation prepared for coordinator review.
-- M07f — Approved local and Git housekeeping.
-- M07g — Final baseline verification and MAINT-001 completion.
+- M07e — COMPLETE — Integration documentation committed and pushed as `e79ece8`.
+- M07f — COMPLETE — Approved local and Git housekeeping; protection checks accepted.
+- M07g — IN PROGRESS — Pre-documentation baseline verified; final approval and post-commit/push baseline pending.
 
 Each stage requires bounded authorisation, evidence review
 and appropriate formal closure.
@@ -1278,8 +1278,8 @@ Each implementation substage used targeted checks. The following status column r
 | AC25 | Historical workspaces are reassessed and their disposition recorded. | M05f | M06d | workspace reassessment and disposition record | PASS |
 | AC26 | Required migrated evidence passes integrity verification. | M05f | M06d | source and destination manifests and checksum comparison | NOT ESTABLISHED |
 | AC27 | Known historical evidence gaps are recorded without inventing provenance. | M05f | M06d | gap register with provenance limitations | PASS |
-| AC28 | No unauthorised external file or directory removal occurs. | M05e,M05f,M07f | M06d | authorisation and filesystem action records | PENDING M07 |
-| AC29 | Primary Python environment and personal datasets remain protected. | M05c–M05f | M06d | protected paths and environment review | PENDING M07 |
+| AC28 | No unauthorised external file or directory removal occurs. | M05e,M05f,M07f | M06d | authorisation and filesystem action records | PASS |
+| AC29 | Primary Python environment and personal datasets remain protected. | M05c–M05f | M06d | protected paths and environment review | PASS |
 | AC30 | Full regression suite passes. | M05a–M05f | M06c | final-state full pytest results | PASS |
 | AC31 | Ruff lint and formatting checks pass. | M05a–M05d | M06c | full Ruff lint and formatting results | FAIL |
 | AC32 | Packaging and distribution compatibility checks pass. | M05a–M05d | M06c | packaging and distribution validation results | PASS |
@@ -1288,11 +1288,11 @@ Each implementation substage used targeted checks. The following status column r
 | AC35 | Git diff whitespace checks pass. | M05a–M05d | M06a | git diff whitespace check | PASS |
 | AC36 | Final changed-file inventory matches approved scope. | M05a–M05f | M06e | complete scoped changed-file inventory | PASS |
 | AC37 | Formal closure records are complete. | M07a,M07b | M07b | approved closure records and evidence review | PASS |
-| AC38 | BUG-005 is separately registered. | M07 | M07 | separate registration evidence | PENDING M07 |
+| AC38 | BUG-005 is separately registered. | M07 | M07 | separate registration evidence | PASS |
 | AC39 | Integration into main is verified. | M07c | M07c | integration commit and ancestry evidence | PASS |
 | AC40 | Remote CI passes for the integrated commit. | M07d | M07d | CI result for exact integrated commit | PASS |
-| AC41 | Approved Git branch housekeeping is completed. | M07f | M07f | fresh ancestry and user-controlled operation evidence | PENDING M07 |
-| AC42 | Local housekeeping is reviewed and any approved actions completed. | M07f | M07f | housekeeping review, approvals and action results | PENDING M07 |
+| AC41 | Approved Git branch housekeeping is completed. | M07f | M07f | fresh ancestry and user-controlled operation evidence | PASS |
+| AC42 | Local housekeeping is reviewed and any approved actions completed. | M07f | M07f | housekeeping review, approvals and action results | PASS |
 | AC43 | Final repository baseline is verified. | M07g | M07g | final branch, HEAD, upstream and working-tree report | PENDING M07 |
 
 
@@ -1340,8 +1340,8 @@ MAINT-001 COMPLETE.
 | Specification commit and branch establishment | COMPLETE | Specification 09bcf30; approved maintenance branch at cdf7c02 for validation. |
 | M05 implementation | COMPLETE | Accepted M05a–M05f; tracked commits 5820b6d, beef9e2, a7406da and cdf7c02; external storage and historical assessment evidence. |
 | M06 independent validation | COMPLETE WITH APPROVED EXCEPTIONS | Coordinator accepted M06; five user-approved exceptions dated 23 December 2026, actual outcomes retained in section 14 and closure record below. |
-| M07 formal closure, integration and CI | PARTIAL | M07a–M07d complete; closure commit and integration `a91353a`, exact-commit CI successful; M07e in review, housekeeping and final baseline pending. |
-| Historical evidence and housekeeping | PENDING | Manifests, integrity checks, gaps, dispositions and separately authorised actions. |
+| M07 formal closure, integration and CI | PARTIAL | M07a–M07f accepted; M07g pre-documentation baseline verified; final coordinator approval and post-commit/push baseline pending. |
+| Historical evidence and housekeeping | COMPLETE WITH APPROVED EXCEPTIONS | Historical evidence limitations accepted; permanent manifests verified and approved housekeeping completed. |
 
 ### Formal approval and coordinator review
 
@@ -1378,9 +1378,9 @@ The user explicitly approved these five acceptance exceptions on 23 December 202
 
 Historical assessment covered 21 workspaces: 18 present and three absent; zero regular historical files available and no historical files migrated. Original remnants were preserved. The migration report and manifests were verified; neither successful historical migration nor permanent loss is claimed. No wider search or repeat migration was required.
 
-BUG-005, Outdated Archive Hierarchy CLI Help, remains proposed for separate registration without implementation. A separate maintenance task for inherited Ruff formatting debt is proposed without an allocated identifier. These repository status records are not registration in the user/coordinator-controlled Enhancement Inventory Review chat. No separate PDF defect registration is required.
+At the M07b checkpoint, BUG-005 and the unallocated Ruff formatting maintenance task were proposed for separate registration without implementation. Subsequent user-confirmed registration is recorded in the M07g record below. No separate PDF defect registration is required.
 
-Outstanding: M07e integration documentation review; separate BUG-005 registration; separately approved housekeeping; final AC28 and AC29 reconfirmation after M07f; and M07g final repository baseline and completion review. AC38 and AC41–AC43 remain pending their respective gates.
+At the M07b checkpoint, integration documentation review, registration, housekeeping and final baseline remained outstanding. Subsequent dispositions are recorded below.
 
 ### M07c–M07e integration and CI record
 
@@ -1388,4 +1388,18 @@ M07a–M07d are complete. Closure documentation commit `a91353a` was fast-forwar
 
 Distribution validation [run 51335423619](https://github.com/cidermark/seestar-toolkit/actions/runs/51335423619), successful attempt 4, completed with conclusion success on `main` for exact commit `a91353aef71eb088d734755fc93adb07e6f2bb2b`. Python 3.11, 3.12, 3.13 and 3.14 jobs all succeeded on macOS arm64. Earlier attempts included cancellations with no execution steps; subsequent targeted reruns succeeded. An infrastructure cause was not confirmed. No repository corrections were required.
 
-AC37, AC39 and AC40 are PASS. The five exceptions and actual validation outcomes above remain unchanged. AC38 awaits separate BUG-005 registration; AC28, AC29 and AC41–AC43 await their respective housekeeping and final gates. M07e documentation is prepared for coordinator review; M07f and M07g remain outstanding and overall MAINT-001 is not complete.
+At the M07e preparation checkpoint, AC37, AC39 and AC40 passed; AC38, AC28, AC29 and AC41–AC43 awaited later gates. Subsequent dispositions are recorded below. The five exceptions and actual validation outcomes remain unchanged.
+
+### M07e–M07g final closure preparation — 23 December 2026
+
+M07e is complete: integration documentation commit `e79ece8` was successfully pushed and main and origin/main aligned. M07f is complete and accepted. The maintenance branch was deleted at `a91353a` and the ENH-008 branch at `354a20f`, both with explicit user approval. Independent `master` was retained at `6a6ddf7`.
+
+All 19 explicitly approved filesystem paths were removed, totalling 304,753,058 logical bytes; actual recovered disk space was not established. All 18 historical workspace remnants were retained and the three previously absent paths remained absent. The approximately 2.17 GB temporary pytest tree was retained as an accepted disposition. Permanent M05f and M06 manifests verified. The primary Python environment, personal datasets, local configuration and tracked files were protected; checks were bounded rather than forensic. AC28, AC29, AC41 and AC42 are accepted as PASS.
+
+The user confirmed separate inventory registration on 23 December 2026: BUG-005 — Outdated Archive Hierarchy CLI Help — and an unallocated Ruff formatting maintenance task are both PROPOSED — DESIGN NOT STARTED. Both priorities remain unagreed and neither implementation is authorised. No separate PDF defect was registered. AC38 is accepted as PASS.
+
+M07g pre-documentation baseline: `main` and locally recorded `origin/main` at `e79ece8214799b3cf1fa8491d8a706a856841b11`; only local branches `main` and `master`, with `master` at `6a6ddf7408be6b2d60d555e8822603db83dd94f9`; 304 tracked files, clean working tree and empty staging. The specification SHA-256 before these edits was `b63e56d3ffb44c89033ea03ad911ff457b2f2bc095f76352c50b0dace60c225b`. AC43 remains pending final post-commit and push baseline verification.
+
+The five approved exceptions retain actual outcomes AC05, AC22 and AC26 NOT ESTABLISHED, and AC31 and AC33 FAIL. Exact-commit Distribution validation run `51335423619`, attempt 4, succeeded for Python 3.11–3.14 on integrated commit `a91353a`; that result is not attributed to later documentation-only commits.
+
+**CLOSURE READY — FINAL COORDINATOR APPROVAL PENDING.** Final documentation review, user-controlled commit and push, AC43 verification and coordinator approval remain. Overall completion is not independently declared.
