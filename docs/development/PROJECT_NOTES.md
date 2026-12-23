@@ -44,7 +44,7 @@ The numbered Stages 1–9 below refer to the original development and release pr
 | ENH-008 | Existing archive reorganisation | Complete and integrated; recovery and filesystem limitations remain documented in its specification. |
 | ENH-009 | Standalone archive index rebuilding | Complete and integrated; its historical-target recovery limitation remains documented in its specification. |
 | BUG-004 | Excessive Archive Reorganisation Checksum Processing | Complete and integrated; the corrected remote CI result is recorded in its specification. |
-| MAINT-001 | Repository Maintenance and Standards Review | Active controlled maintenance; M05a is complete and M05b is in progress. Integration, remote validation and formal change closure remain separate. |
+| MAINT-001 | Repository Maintenance and Standards Review | Active controlled maintenance; M01–M06 accepted with five approved exceptions; M07a–M07b closure documentation is in review. Integration, remote validation, housekeeping and overall completion remain pending. |
 | ENH-010 | FITS Metadata Extraction Optimisation | Proposed — design not started; next planned enhancement after maintenance; no outstanding dependencies. |
 | ENH-011 | Master Archive Index Generation | Proposed — design not started; priority not agreed; ENH-009 dependency satisfied. |
 | ENH-012 | JSON Archive Index Generation | Proposed — design not started; priority not agreed; ENH-009 dependency satisfied. |
@@ -237,3 +237,9 @@ prioritisation and planning inventory; this document summarises repository statu
 6. Administrative approval of S50 Pro qualification Stage 3 does not itself
    complete the documentation or Git workflow; record any completed Git action
    only after it occurs.
+
+### MAINT-001 closure readiness — 23 December 2026
+
+M06 recorded 1,824 passing regression tests, passing Ruff lint and isolated distribution validation. The five approved acceptance exceptions retain the actual NOT ESTABLISHED outcomes for AC05, AC22 and AC26 and FAIL outcomes for AC31 and AC33; details and historical evidence limitations are in the MAINT-001 specification and report. M07 closure commit, integration, exact-commit CI, reconciliation, housekeeping, AC28/AC29 reconfirmation and final baseline remain pending.
+
+BUG-005 remains proposed without implementation. Separate maintenance of inherited Ruff formatting debt is proposed without an identifier. These repository records do not register either item in the user/coordinator-controlled Enhancement Inventory Review chat. No separate PDF defect registration is required.

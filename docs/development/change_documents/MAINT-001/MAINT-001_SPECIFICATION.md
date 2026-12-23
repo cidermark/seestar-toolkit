@@ -7,16 +7,16 @@
 |---|---|
 | Identifier | MAINT-001 |
 | Revision | 1 |
-| Status | APPROVED — IMPLEMENTATION AUTHORISATION PENDING |
+| Status | APPROVED — M07b CLOSURE DOCUMENTATION IN REVIEW |
 | Specification | `docs/development/change_documents/MAINT-001/MAINT-001_SPECIFICATION.md` |
 | Repository | `cidermark/seestar-toolkit` |
 | Baseline | `main` at `dba15f09106add021fde69229dae2f0ea6405395` |
 | Proposed change branch | `maint/MAINT-001-repository-maintenance` |
 | Governing workflow | `docs/development/SEESTAR_TOOLKIT_CONTROLLED_CHANGE_PLAYBOOK.md` |
 | Formal approval date | 21 December 2026 |
-| Authorisation | M04c specification commit and branch establishment, subject to individual user-controlled Git operations; implementation remains unauthorised |
+| Authorisation | M01–M06 accepted; combined M07a–M07b authorised; subsequent Git operations and M07 stages remain separately controlled. |
 
-Revision 1 has been formally approved; implementation remains unauthorised. The current Playbook remains governing authority. Amendments below are future requirements, not implemented policy. Stop for coordinator review if evidence conflicts materially with this design or an additional material decision is needed.
+Revision 1 was approved and M01–M06 have been accepted by the coordinator. M07a–M07b closure readiness and documentation are in review; integration, CI, housekeeping and overall completion remain pending. The approved requirements and decisions below are retained as the historical authority for implementation.
 
 
 ## 2. Background and repository baseline
@@ -1143,14 +1143,14 @@ individual historical validation results.
 
 Current and remaining stages:
 
-- M04 — IN PROGRESS — Formal specification and branch establishment.
+- M04 — COMPLETE — Formal specification and branch establishment.
 
 - M04a — COMPLETE — Baseline verification and specification preparation.
 - M04b — COMPLETE — Specification review and formal approval.
-- M04c — IN PROGRESS — User-controlled specification commit and branch
+- M04c — COMPLETE — User-controlled specification commit and branch
 establishment.
 
-- M05 — PENDING — Controlled implementation.
+- M05 — COMPLETE — Controlled implementation; accepted by coordinator.
 
 - M05a — File and directory renames and associated references.
 - M05b — Operational documentation corrections and project
@@ -1165,7 +1165,7 @@ M05a-M05d concern tracked repository changes.
 M05e-M05f concern external filesystem activities and
 require separately bounded permissions and stop conditions.
 
-- M06 — PENDING — Independent validation.
+- M06 — COMPLETE — Independent validation; accepted with five approved exceptions.
 
 - M06a — Repository structure, naming and reference integrity.
 - M06b — Documentation accuracy and Playbook compliance.
@@ -1174,10 +1174,10 @@ compatibility.
 - M06d — External evidence integrity and storage organisation.
 - M06e — Consolidated acceptance review.
 
-- M07 — PENDING — Formal closure, integration and housekeeping.
+- M07 — IN PROGRESS — Formal closure, integration and housekeeping.
 
-- M07a — Formal closure readiness review.
-- M07b — Closure documentation and user-controlled commit.
+- M07a — Closure readiness review: evidence supports proceeding; coordinator review pending.
+- M07b — Closure documentation prepared for review; user-controlled commit pending.
 - M07c — Integration readiness and user-controlled merge.
 - M07d — Remote CI verification.
 - M07e — Integration documentation reconciliation.
@@ -1247,53 +1247,53 @@ Do not require unnecessary PDF regeneration.
 Do not require repeated full regression suites without
 a technical or evidence-based justification.
 
-Each implementation substage uses targeted checks. M06 independently reviews the resulting state; AC37–AC43 are assessed only in M07. All implementation acceptance statuses are initially PENDING.
+Each implementation substage used targeted checks. The following status column records actual validation outcomes; approved exceptions are separately recorded below. AC37–AC43 remain subject to their M07 gates.
 
 | Criterion | Approved requirement | Implementation stage | Validation or closure stage | Objective evidence | Status |
 |---|---|---|---|---|---|
-| AC01 | All 14 affected tracked file paths match the approved rename schedule. | M05a | M06a | 14 source-to-final paths and Git rename inventory | PENDING |
-| AC02 | No unintended tracked-file loss, duplication or relocation. | M05a–M05d | M06a | Git changed-file inventory and content comparison | PENDING |
-| AC03 | All affected operational references resolve correctly. | M05a | M06a | repository-wide reference search and link resolution | PENDING |
-| AC04 | Historical navigational links remain functional. | M05a | M06a,M06d | historical navigation link checks | PENDING |
-| AC05 | Historical evidence and recorded results remain intact. | M05a,M05f | M06a,M06d | historical content comparison and evidence manifests | PENDING |
-| AC06 | No unintended changes to public interfaces or filenames. | M05a–M05d | M06a,M06c | public interface and filename comparison | PENDING |
-| AC07 | Archive index placement guidance matches current implementation. | M05b | M06b | source and ENH-009 comparison with corrected guidance | PENDING |
-| AC08 | Outdated User Guide edition statements are corrected. | M05b | M06b | corrected edition text review | PENDING |
-| AC09 | Project Notes accurately reflects current project status. | M05b | M06b | status and inventory reconciliation evidence | PENDING |
-| AC10 | Development CHANGELOG is reconciled without rewriting historical checkpoints. | M05b | M06b | chronological changelog comparison | PENDING |
-| AC11 | All nine approved branch governance requirements are incorporated. | M05c | M06b | P01–P09 policy crosswalk | PENDING |
-| AC12 | Playbook covers ENH, BUG, DOC and MAINT change categories. | M05c | M06b | category coverage review | PENDING |
-| AC13 | Naming and documentation standards are incorporated. | M05c | M06b | standards crosswalk | PENDING |
-| AC14 | Development workspace and evidence retention policies are incorporated. | M05c,M05e | M06b,M06d | storage and retention policy crosswalk | PENDING |
-| AC15 | Python environment and housekeeping policies are incorporated. | M05c | M06b | environment and housekeeping policy crosswalk | PENDING |
-| AC16 | Two-part Codex launcher format and existing approval gates are preserved. | M05c | M06b | launcher format and approval gate comparison | PENDING |
-| AC17 | Durable model selection policy replaces obsolete fixed recommendations. | M05c | M06b | model policy and launcher requirements review | PENDING |
-| AC18 | No contradictory or duplicated governance requirements are introduced. | M05c | M06b | policy consistency and duplication review | PENDING |
-| AC19 | Both redundant .gitkeep files are removed. | M05d | M06a | tracked path inventory confirms both removals | PENDING |
-| AC20 | Reserved images directory is preserved. | M05d | M06a | tracked path inventory confirms placeholder | PENDING |
-| AC21 | Duplicate `.pytest_cache/` and `.ruff_cache/` entries are consolidated, the erroneous `_pycache__/` rule is removed, and the conventional `__pycache__/` rule is preserved. | M05d | M06a | gitignore diff confirms one `.pytest_cache/`, one `.ruff_cache/`, one `__pycache__/` and no `_pycache__/` entry; no other ignore changes | PENDING |
-| AC22 | All protected utilities, fixtures and historical records are retained. | M05a,M05d,M05f | M06a,M06c | tracked asset and fixture inventory | PENDING |
-| AC23 | Approved development storage locations are established and accessible. | M05e | M06d | verified storage paths, availability and permissions | PENDING |
-| AC24 | Change, stage and execution-attempt naming conventions are supported. | M05e | M06d | directory structure and attempt naming inspection | PENDING |
-| AC25 | Historical workspaces are reassessed and their disposition recorded. | M05f | M06d | workspace reassessment and disposition record | PENDING |
-| AC26 | Required migrated evidence passes integrity verification. | M05f | M06d | source and destination manifests and checksum comparison | PENDING |
-| AC27 | Known historical evidence gaps are recorded without inventing provenance. | M05f | M06d | gap register with provenance limitations | PENDING |
-| AC28 | No unauthorised external file or directory removal occurs. | M05e,M05f,M07f | M06d | authorisation and filesystem action records | PENDING |
-| AC29 | Primary Python environment and personal datasets remain protected. | M05c–M05f | M06d | protected paths and environment review | PENDING |
-| AC30 | Full regression suite passes. | M05a–M05f | M06c | final-state full pytest results | PENDING |
-| AC31 | Ruff lint and formatting checks pass. | M05a–M05d | M06c | full Ruff lint and formatting results | PENDING |
-| AC32 | Packaging and distribution compatibility checks pass. | M05a–M05d | M06c | packaging and distribution validation results | PENDING |
-| AC33 | Existing generated PDFs and manifests remain valid. | M05a–M05d | M06c | existing PDF and checksum verification results | PENDING |
-| AC34 | No unintended changes to application source, tests or dependencies. | M05a–M05d | M06c | source, tests, dependency and interface diff review | PENDING |
-| AC35 | Git diff whitespace checks pass. | M05a–M05d | M06a | git diff whitespace check | PENDING |
-| AC36 | Final changed-file inventory matches approved scope. | M05a–M05f | M06e | complete scoped changed-file inventory | PENDING |
-| AC37 | Formal closure records are complete. | M07a,M07b | M07b | approved closure records and evidence review | PENDING |
-| AC38 | BUG-005 is separately registered. | M07 | M07 | separate registration evidence | PENDING |
-| AC39 | Integration into main is verified. | M07c | M07c | integration commit and ancestry evidence | PENDING |
-| AC40 | Remote CI passes for the integrated commit. | M07d | M07d | CI result for exact integrated commit | PENDING |
-| AC41 | Approved Git branch housekeeping is completed. | M07f | M07f | fresh ancestry and user-controlled operation evidence | PENDING |
-| AC42 | Local housekeeping is reviewed and any approved actions completed. | M07f | M07f | housekeeping review, approvals and action results | PENDING |
-| AC43 | Final repository baseline is verified. | M07g | M07g | final branch, HEAD, upstream and working-tree report | PENDING |
+| AC01 | All 14 affected tracked file paths match the approved rename schedule. | M05a | M06a | 14 source-to-final paths and Git rename inventory | PASS |
+| AC02 | No unintended tracked-file loss, duplication or relocation. | M05a–M05d | M06a | Git changed-file inventory and content comparison | PASS |
+| AC03 | All affected operational references resolve correctly. | M05a | M06a | repository-wide reference search and link resolution | PASS |
+| AC04 | Historical navigational links remain functional. | M05a | M06a,M06d | historical navigation link checks | PASS |
+| AC05 | Historical evidence and recorded results remain intact. | M05a,M05f | M06a,M06d | historical content comparison and evidence manifests | NOT ESTABLISHED |
+| AC06 | No unintended changes to public interfaces or filenames. | M05a–M05d | M06a,M06c | public interface and filename comparison | PASS |
+| AC07 | Archive index placement guidance matches current implementation. | M05b | M06b | source and ENH-009 comparison with corrected guidance | PASS |
+| AC08 | Outdated User Guide edition statements are corrected. | M05b | M06b | corrected edition text review | PASS |
+| AC09 | Project Notes accurately reflects current project status. | M05b | M06b | status and inventory reconciliation evidence | PASS |
+| AC10 | Development CHANGELOG is reconciled without rewriting historical checkpoints. | M05b | M06b | chronological changelog comparison | PASS |
+| AC11 | All nine approved branch governance requirements are incorporated. | M05c | M06b | P01–P09 policy crosswalk | PASS |
+| AC12 | Playbook covers ENH, BUG, DOC and MAINT change categories. | M05c | M06b | category coverage review | PASS |
+| AC13 | Naming and documentation standards are incorporated. | M05c | M06b | standards crosswalk | PASS |
+| AC14 | Development workspace and evidence retention policies are incorporated. | M05c,M05e | M06b,M06d | storage and retention policy crosswalk | PASS |
+| AC15 | Python environment and housekeeping policies are incorporated. | M05c | M06b | environment and housekeeping policy crosswalk | PASS |
+| AC16 | Two-part Codex launcher format and existing approval gates are preserved. | M05c | M06b | launcher format and approval gate comparison | PASS |
+| AC17 | Durable model selection policy replaces obsolete fixed recommendations. | M05c | M06b | model policy and launcher requirements review | PASS |
+| AC18 | No contradictory or duplicated governance requirements are introduced. | M05c | M06b | policy consistency and duplication review | PASS |
+| AC19 | Both redundant .gitkeep files are removed. | M05d | M06a | tracked path inventory confirms both removals | PASS |
+| AC20 | Reserved images directory is preserved. | M05d | M06a | tracked path inventory confirms placeholder | PASS |
+| AC21 | Duplicate `.pytest_cache/` and `.ruff_cache/` entries are consolidated, the erroneous `_pycache__/` rule is removed, and the conventional `__pycache__/` rule is preserved. | M05d | M06a | gitignore diff confirms one `.pytest_cache/`, one `.ruff_cache/`, one `__pycache__/` and no `_pycache__/` entry; no other ignore changes | PASS |
+| AC22 | All protected utilities, fixtures and historical records are retained. | M05a,M05d,M05f | M06a,M06c | tracked asset and fixture inventory | NOT ESTABLISHED |
+| AC23 | Approved development storage locations are established and accessible. | M05e | M06d | verified storage paths, availability and permissions | PASS |
+| AC24 | Change, stage and execution-attempt naming conventions are supported. | M05e | M06d | directory structure and attempt naming inspection | PASS |
+| AC25 | Historical workspaces are reassessed and their disposition recorded. | M05f | M06d | workspace reassessment and disposition record | PASS |
+| AC26 | Required migrated evidence passes integrity verification. | M05f | M06d | source and destination manifests and checksum comparison | NOT ESTABLISHED |
+| AC27 | Known historical evidence gaps are recorded without inventing provenance. | M05f | M06d | gap register with provenance limitations | PASS |
+| AC28 | No unauthorised external file or directory removal occurs. | M05e,M05f,M07f | M06d | authorisation and filesystem action records | PENDING M07 |
+| AC29 | Primary Python environment and personal datasets remain protected. | M05c–M05f | M06d | protected paths and environment review | PENDING M07 |
+| AC30 | Full regression suite passes. | M05a–M05f | M06c | final-state full pytest results | PASS |
+| AC31 | Ruff lint and formatting checks pass. | M05a–M05d | M06c | full Ruff lint and formatting results | FAIL |
+| AC32 | Packaging and distribution compatibility checks pass. | M05a–M05d | M06c | packaging and distribution validation results | PASS |
+| AC33 | Existing generated PDFs and manifests remain valid. | M05a–M05d | M06c | existing PDF and checksum verification results | FAIL |
+| AC34 | No unintended changes to application source, tests or dependencies. | M05a–M05d | M06c | source, tests, dependency and interface diff review | PASS |
+| AC35 | Git diff whitespace checks pass. | M05a–M05d | M06a | git diff whitespace check | PASS |
+| AC36 | Final changed-file inventory matches approved scope. | M05a–M05f | M06e | complete scoped changed-file inventory | PASS |
+| AC37 | Formal closure records are complete. | M07a,M07b | M07b | approved closure records and evidence review | PENDING M07 |
+| AC38 | BUG-005 is separately registered. | M07 | M07 | separate registration evidence | PENDING M07 |
+| AC39 | Integration into main is verified. | M07c | M07c | integration commit and ancestry evidence | PENDING M07 |
+| AC40 | Remote CI passes for the integrated commit. | M07d | M07d | CI result for exact integrated commit | PENDING M07 |
+| AC41 | Approved Git branch housekeeping is completed. | M07f | M07f | fresh ancestry and user-controlled operation evidence | PENDING M07 |
+| AC42 | Local housekeeping is reviewed and any approved actions completed. | M07f | M07f | housekeeping review, approvals and action results | PENDING M07 |
+| AC43 | Final repository baseline is verified. | M07g | M07g | final branch, HEAD, upstream and working-tree report | PENDING M07 |
 
 
 ## 15. Git, integration and closure requirements
@@ -1337,15 +1337,15 @@ MAINT-001 COMPLETE.
 | Record | Status | Evidence |
 |---|---|---|
 | Revision 1 formal specification review and approval | APPROVED | Coordinator review PASS; user formal approval on 21 December 2026. |
-| Specification commit and branch establishment | PENDING | User-controlled operations and verified outputs. |
-| M05 implementation | PENDING | Substage authorisations, changed-file inventories and targeted checks. |
-| M06 independent validation | PENDING | Criterion evidence, regression and compatibility reports, limitations and gaps. |
+| Specification commit and branch establishment | COMPLETE | Specification 09bcf30; approved maintenance branch at cdf7c02 for validation. |
+| M05 implementation | COMPLETE | Accepted M05a–M05f; tracked commits 5820b6d, beef9e2, a7406da and cdf7c02; external storage and historical assessment evidence. |
+| M06 independent validation | COMPLETE WITH APPROVED EXCEPTIONS | Coordinator accepted M06; five user-approved exceptions dated 23 December 2026, actual outcomes retained in section 14 and closure record below. |
 | M07 formal closure, integration and CI | PENDING | Closure decision, actual commits, exact integrated commit and CI result. |
 | Historical evidence and housekeeping | PENDING | Manifests, integrity checks, gaps, dispositions and separately authorised actions. |
 
 ### Formal approval and coordinator review
 
-The coordinator specification review passed and the user formally approved Revision 1 on 21 December 2026. The approved design baseline contains 21 reconnaissance findings, 97 decision identifiers and 43 acceptance criteria: 90 decisions AGREED, one SUPERSEDED, five DEFERRED and one WITHDRAWN. No material design decisions remain unresolved. All implementation acceptance criteria remain PENDING.
+The coordinator specification review passed and the user formally approved Revision 1 on 21 December 2026. The approved design baseline contains 21 reconnaissance findings, 97 decision identifiers and 43 acceptance criteria: 90 decisions AGREED, one SUPERSEDED, five DEFERRED and one WITHDRAWN. No material design decisions remain unresolved. The original approval applied before implementation; current actual outcomes and approved exception dispositions are recorded above and below.
 
 The following user-approved observations are future validation and verification instructions; they introduce no additional decisions or acceptance criteria:
 
@@ -1359,3 +1359,25 @@ The following user-approved observations are future validation and verification 
 OBS-05 and OBS-06 are additional validation sequencing instructions for the relevant future stage launchers.
 
 At formal stage closure review preservation, integrity where applicable, housekeeping, limitations and evidence gaps. At formal change closure review the specification, development CHANGELOG, PROJECT_NOTES, and affected architecture, development and user documentation, Enhancement Inventory where applicable and public CHANGELOG only under release policy. Review does not imply modification. Execution of housekeeping is not automatic.
+
+### M07a–M07b closure documentation record — 23 December 2026
+
+The user authorised combined M07a–M07b and confirmed coordinator acceptance of M01–M06. Closure readiness is supported by the accepted implementation and independent evidence; this documentation awaits coordinator review and a user-controlled commit. No unresolved implementation defect was identified. Overall MAINT-001 remains IN PROGRESS.
+
+M05a `5820b6d`, M05b `beef9e2`, M05c `a7406da`, and M05d `cdf7c02` are consecutive implementation commits. M05e established approved storage; M05f assessed historical workspaces. Independent M06 recorded 1,824 regression tests passing, Ruff lint passing, isolated wheel/sdist validation passing, PDF content and checksum checks passing, and repository scope and integrity checks passing. Permanent evidence is under `seestar-toolkit-private/Development/MAINT-001/M06/attempt_01/` and `attempt_02/`; their respective 64 and 25 evidence files passed checksum verification.
+
+The user explicitly approved these five acceptance exceptions on 23 December 2026. Approval is an acceptance disposition and does not change the actual validation outcomes in the matrix.
+
+| Criterion | Actual outcome | Approved exception and limitation |
+|---|---|---|
+| AC05 | NOT ESTABLISHED | Historical external evidence unavailable; tracked historical records preserved. |
+| AC22 | NOT ESTABLISHED | External historical records unavailable; protected tracked assets retained. |
+| AC26 | NOT ESTABLISHED | No regular historical files available to migrate; no historical content-copy integrity claim. |
+| AC31 | FAIL | Ruff 0.16.0 reported the same 16 formatting failures at pre-maintenance `dba15f0`; none introduced by MAINT-001. |
+| AC33 | FAIL | PDF assets, manifests and validation tools unchanged from `dba15f0`; strict timestamp validation is environment-dependent and the cause of divergence remains uncertain. |
+
+Historical assessment covered 21 workspaces: 18 present and three absent; zero regular historical files available and no historical files migrated. Original remnants were preserved. The migration report and manifests were verified; neither successful historical migration nor permanent loss is claimed. No wider search or repeat migration was required.
+
+BUG-005, Outdated Archive Hierarchy CLI Help, remains proposed for separate registration without implementation. A separate maintenance task for inherited Ruff formatting debt is proposed without an allocated identifier. These repository status records are not registration in the user/coordinator-controlled Enhancement Inventory Review chat. No separate PDF defect registration is required.
+
+Outstanding: closure documentation review and commit; integration readiness and user-controlled merge; exact integrated-commit remote CI; integration documentation reconciliation; separately approved housekeeping; final AC28 and AC29 reconfirmation after M07f; and M07g final repository baseline and completion review. AC37 is pending approved closure records; AC38–AC43 are pending their respective gates.

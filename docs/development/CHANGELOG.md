@@ -1,6 +1,6 @@
 # Seestar Toolkit — Development Changelog
 
-## Current development status — 21 December 2026
+## Current development status — 23 December 2026
 
 ENH-001 through ENH-009 and BUG-001 through BUG-004 are complete. ENH-009
 was integrated at `fa043f3`, ENH-008 at `354a20f`, and BUG-004's corrected
@@ -10,11 +10,23 @@ recorded in their change specifications; the later evidence records are
 constitute a new published release.
 
 MAINT-001 is active. Its approved specification was committed as `09bcf30`;
-M05a naming and reference changes were committed as `5820b6d`. M05b is in
-progress. Formal maintenance closure, integration and remote CI remain separate.
+M05a–M05d were committed as `5820b6d`, `beef9e2`, `a7406da`, and `cdf7c02`.
+M01–M06 were accepted with five approved exceptions; M07a–M07b closure
+documentation is in review. Closure commit, integration, remote CI and
+housekeeping remain separate.
 ENH-010 through ENH-012 are proposed. BUG-005 is proposed, with separate
 inventory registration pending evidence. Earlier pending statements below
 record the status at their respective checkpoints.
+
+## Unreleased MAINT-001 — closure readiness
+
+Independent validation passed 1,824 regression tests, Ruff lint and isolated
+distribution checks. Five acceptance exceptions preserve the actual outcomes:
+AC05, AC22 and AC26 NOT ESTABLISHED; AC31 and AC33 FAIL. See the MAINT-001
+specification and report for evidence, approved exceptions and limitations.
+BUG-005 and a separate unnumbered Ruff formatting maintenance task are proposed;
+registration in the Enhancement Inventory Review chat remains user/coordinator-controlled.
+No separate PDF defect registration is required. Overall completion remains pending.
 
 ## Unreleased ENH-008 — Existing archive reorganisation
 
